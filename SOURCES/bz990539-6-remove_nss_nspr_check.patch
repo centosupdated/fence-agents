@@ -1,0 +1,12 @@
+diff -urN fence-agents-4.0.2.orig/fence/agents/lib/fencing.py.py fence-agents-4.0.2/fence/agents/lib/fencing.py.py
+--- fence-agents-4.0.2.orig/fence/agents/lib/fencing.py.py	2014-02-19 18:09:44.000000000 +0100
++++ fence-agents-4.0.2/fence/agents/lib/fencing.py.py	2014-02-19 18:11:04.530890059 +0100
+@@ -28,7 +28,7 @@
+ 
+ TELNET_PATH = "/usr/bin/telnet"
+ SSH_PATH    = "/usr/bin/ssh"
+-SSL_PATH    = "@GNUTLSCLI_PATH@"
++SSL_PATH    = "/usr/bin/gnutls-cli"
+ SUDO_PATH   = "/usr/bin/sudo"
+ 
+ all_opt = {

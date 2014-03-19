@@ -1,0 +1,52 @@
+diff -urN fence-agents-4.0.2/fence/agents/Makefile.in fence-agents-4.0.2.new/fence/agents/Makefile.in
+--- fence-agents-4.0.2/fence/agents/Makefile.in	2013-07-30 12:48:53.000000000 +0200
++++ fence-agents-4.0.2.new/fence/agents/Makefile.in	2014-02-18 21:47:59.622684528 +0100
+@@ -145,6 +145,7 @@
+ EXEEXT = @EXEEXT@
+ FENCEAGENTSLIBDIR = @FENCEAGENTSLIBDIR@
+ FGREP = @FGREP@
++GNUTLSCLI_PATH = @GNUTLSCLI_PATH@
+ GREP = @GREP@
+ INSTALL = @INSTALL@
+ INSTALL_DATA = @INSTALL_DATA@
+@@ -177,9 +178,6 @@
+ PACKAGE_URL = @PACKAGE_URL@
+ PACKAGE_VERSION = @PACKAGE_VERSION@
+ PATH_SEPARATOR = @PATH_SEPARATOR@
+-PKG_CONFIG = @PKG_CONFIG@
+-PKG_CONFIG_LIBDIR = @PKG_CONFIG_LIBDIR@
+-PKG_CONFIG_PATH = @PKG_CONFIG_PATH@
+ RANLIB = @RANLIB@
+ SED = @SED@
+ SET_MAKE = @SET_MAKE@
+@@ -227,10 +225,6 @@
+ localstatedir = @localstatedir@
+ mandir = @mandir@
+ mkdir_p = @mkdir_p@
+-nspr_CFLAGS = @nspr_CFLAGS@
+-nspr_LIBS = @nspr_LIBS@
+-nss_CFLAGS = @nss_CFLAGS@
+-nss_LIBS = @nss_LIBS@
+ oldincludedir = @oldincludedir@
+ pdfdir = @pdfdir@
+ prefix = @prefix@
+@@ -246,7 +240,6 @@
+ top_srcdir = @top_srcdir@
+ MAINTAINERCLEANFILES = Makefile.in
+ SUBDIRS = lib \
+-			  nss_wrapper \
+ 			  $(AGENTS_LIST)
+ 
+ all: all-recursive
+@@ -261,9 +254,9 @@
+ 	      exit 1;; \
+ 	  esac; \
+ 	done; \
+-	echo ' cd $(top_srcdir) && $(AUTOMAKE) --gnu fence/agents/Makefile'; \
++	echo ' cd $(top_srcdir) && $(AUTOMAKE) --foreign fence/agents/Makefile'; \
+ 	$(am__cd) $(top_srcdir) && \
+-	  $(AUTOMAKE) --gnu fence/agents/Makefile
++	  $(AUTOMAKE) --foreign fence/agents/Makefile
+ .PRECIOUS: Makefile
+ Makefile: $(srcdir)/Makefile.in $(top_builddir)/config.status
+ 	@case '$?' in \
