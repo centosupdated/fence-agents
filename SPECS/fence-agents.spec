@@ -15,60 +15,39 @@
 
 Name: fence-agents
 Summary: Fence Agents for Red Hat Cluster
-Version: 4.0.2
-Release: 21%{?alphatag:.%{alphatag}}%{?dist}
+Version: 4.0.11
+Release: 10%{?alphatag:.%{alphatag}}%{?dist}
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: http://sourceware.org/cluster/wiki/
 Source0: https://fedorahosted.org/releases/f/e/fence-agents/%{name}-%{version}.tar.xz
-Patch0: bz-fence_ilo2-Unable-to-login-when-password-contains.patch
-Patch1: bz-fence_scsi-Fix-error-in-XML-metadata.patch
-Patch2: bz-fence_scsi-Add-documention-of-delay-into-manual-page.patch
-Patch3: bz-fencing_snmp-Fix-KeyError-a-that-results-in-tracebac.patch
-Patch4: bz-fence_brocade-Port-fencing-agent-to-fencing-library.patch
-Patch5: bz-fence_bladecenter-Fix-telnet-login-failure.patch
-Patch6: bz1012994-automatic_unfence_to_metadata.patch
-Patch7: bz1022528-disable_cache_in_suds.patch
-Patch8: bz1018780-fence_vmware_soap-report_privileges.patch
-Patch9: bz1022536-fence_wti-named_groups.patch
-Patch10: bz1022538-fence_rsb-update_regex.patch
-Patch11: bz1022529-ensure_validity_of_xml_metadata-1.patch
-Patch12: bz1022533-invalid_use_of_options-1.patch
-Patch13: bz1022533-invalid_use_of_options-2.patch
-Patch14: bz1022533-invalid_use_of_options-3.patch
-Patch15: bz1022529-ensure_validity_of_xml_metadata-2.patch
-Patch16: bz1021392-fence_brocade-add_agent.patch
-Patch17: bz1021392-fencing_default_action_off.patch
-Patch18: bz994466-1-fence_scsi-automatic_key_generation.patch
-Patch19: bz994466-2-fence_scsi-automatic_key_generation.patch
-Patch20: bz1022529-ensure_validity_of_xml_metadata-3.patch
-Patch21: bz1022536-2-fence_wti-named_groups.patch
-Patch22: bz1057299-fence_vmware_soap-add_delay.patch
-Patch23: bz1048843-fencing-do_not_use_public_keys.patch
-Patch24: bz990539-1-replacing_nss_wrapperr.patch
-Patch25: bz990539-2-replacing_nss_wrapperr.patch
-Patch26: bz1018780-fence_vmware_soap-Unknown-exception.patch
-Patch27: bz990539-3-remove_nss_nspr_check.patch
-Patch28: bz990539-4-remove_nss_nspr_check.patch
-Patch29: bz990539-5-remove_nss_nspr_check.patch
-Patch30: bz990539-6-remove_nss_nspr_check.patch
-Patch31: bz990539-7-allow_notls_negotiation_with_old_devices.patch
-Patch32: bz1018780-fence_vmware_soap_suppress_suds_message.patch
-Patch33: bz1018780-fence_vmware_soap_fix_option_parsing_from_stdin.patch
-Patch34: bz1072564-feature_ssl-secure.patch
-Patch35: bz1072564-2-feature_ssl-secure.patch
-Patch36: bz1073947-ssh_login_failed.patch
-
-%if 0%{?fedora}
-%global supportedagents alom apc apc_snmp bladecenter brocade cisco_mds cisco_ucs drac5 eaton_snmp eps hpblade ibmblade ifmib ilo ilo_mp intelmodular ipdu ipmilan kdump ldom lpar rhevm rsa rsb scsi vmware_soap wti
-%global testagents virsh
-%global allfenceagents fence-agents-alom fence-agents-apc fence-agents-apc-snmp fence-agents-bladecenter fence-agents-brocade fence-agents-cisco-mds fence-agents-cisco-ucs fence-agents-drac5 fence-agents-eaton-snmp fence-agents-eps fence-agents-hpblade fence-agents-ibmblade fence-agents-ifmib fence-agents-ilo2 fence-agents-ilo-mp fence-agents-intelmodular fence-agents-ipdu fence-agents-ipmilan fence-agents-kdump fence-agents-ldom fence-agents-lpar fence-agents-rhevm fence-agents-rsa fence-agents-rsb fence-agents-scsi fence-agents-vmware-soap fence-agents-wti
-%endif
+Patch0: bz1072564-1-add_ssl_secure_and_ssl_insecure.patch
+Patch1: bz1072564-2-add_ssl_secure_and_ssl_insecure.patch
+Patch2: backward-rename_fence_scsi_check_to_pl.patch
+Patch3: bz1121122-1-fence_ilo_ssh.patch
+Patch4: bz1140921-1-fence_zvm.patch
+Patch5: bz1111597-1-fence_rsb.patch
+Patch6: bz1148762-1-fence_wti_eol.patch
+Patch7: bz1153059-1-fence_vmware_soap-fail_usage.patch
+Patch8: bz1111599-1-fence_cisco_and_soap_logout.patch
+Patch9: bz1162092-1-fix_ssl_secure.patch
+Patch10: bz1140921-2-fence_zvm.patch
+Patch11: bz1140921-3-fence_zvm.patch
+Patch12: bz1121122-2-broken_syslog.patch
+Patch13: bz1121122-3-eol_changed.patch
+Patch14: bz1121122-3.5-delay_test.patch
+Patch15: bz1121122-4-symlink_ilo34_ssh.patch
+Patch16: bz1121122-5-symlink_ilo34_ssh.patch
+Patch17: bz1173178-1-rewrite_fence_zvmip.patch
 
 %if 0%{?rhel}
-%global supportedagents apc apc_snmp bladecenter brocade cisco_mds cisco_ucs drac5 eaton_snmp eps hpblade ibmblade ifmib ilo ilo_mp intelmodular ipdu ipmilan kdump rhevm rsb scsi vmware_soap wti
+%global supportedagents apc apc_snmp bladecenter brocade cisco_mds cisco_ucs drac5 eaton_snmp eps hpblade ibmblade ifmib ilo ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump rhevm rsb scsi vmware_soap wti
+%global allfenceagents fence-agents-apc fence-agents-apc-snmp fence-agents-bladecenter fence-agents-brocade fence-agents-cisco-mds fence-agents-cisco-ucs fence-agents-drac5 fence-agents-eaton-snmp fence-agents-eps fence-agents-hpblade fence-agents-ibmblade fence-agents-ifmib fence-agents-ilo2 fence-agents-ilo-mp fence-agents-ilo-ssh fence-agents-intelmodular fence-agents-ipdu fence-agents-ipmilan fence-agents-kdump fence-agents-rhevm fence-agents-rsb fence-agents-scsi fence-agents-vmware-soap fence-agents-wti
+%ifarch s390x
+%global testagents virsh zvm
+%else
 %global testagents virsh
-%global allfenceagents fence-agents-apc fence-agents-apc-snmp fence-agents-bladecenter fence-agents-brocade fence-agents-cisco-mds fence-agents-cisco-ucs fence-agents-drac5 fence-agents-eaton-snmp fence-agents-eps fence-agents-hpblade fence-agents-ibmblade fence-agents-ifmib fence-agents-ilo2 fence-agents-ilo-mp fence-agents-intelmodular fence-agents-ipdu fence-agents-ipmilan fence-agents-kdump fence-agents-rhevm fence-agents-rsb fence-agents-scsi fence-agents-vmware-soap fence-agents-wti
+%endif
 %endif
 
 ## Setup/build bits
@@ -76,57 +55,36 @@ Patch36: bz1073947-ssh_login_failed.patch
 BuildRoot: %(mktemp -ud %{_tmppath}/%{name}-%{version}-%{release}-XXXXXX)
 
 # Build dependencies
-BuildRequires: perl 
 BuildRequires: glibc-devel
 BuildRequires: gnutls-utils
 BuildRequires: libxslt
 BuildRequires: python pexpect python-pycurl python-suds python-requests
-BuildRequires: perl(Net::Telnet) net-snmp-utils
-%if 0%{?fedora}
-BuildRequires: perl(Pod::MinimumVersion)
-%endif
+BuildRequires: net-snmp-utils
+BuildRequires: autoconf automake libtool
 
 %prep
 %setup -q -n %{name}-%{version}
-%patch0 -p1 -b .bug0
-%patch1 -p1 -b .bug1
-%patch2 -p1 -b .bug2
-%patch3 -p1 -b .bug3
-%patch4 -p1 -b .bug4
-%patch5 -p1 -b .bug5
-%patch6 -p1 -b .bz1012994
-%patch7 -p1 -b .bz1022528
-%patch8 -p1 -b .bz1018780-1
-%patch9 -p1 -b .bz1022536
-%patch10 -p1 -b .bz1022538
-%patch11 -p1 -b .bz1022529-1
-%patch12 -p1 -b .bz1022533-1
-%patch13 -p1 -b .bz1022533-2
-%patch14 -p1 -b .bz1022533-3
-%patch15 -p1 -b .bz1022529-2
-%patch16 -p1 -b .bz1021392
-%patch17 -p1 -b .bz1021392
-%patch18 -p1 -b .bz994466-1
-%patch19 -p1 -b .bz994466-2
-%patch20 -p1 -b .bz1022529-3
-%patch21 -p1 -b .bz1022536-2
-%patch22 -p1 -b .bz1057299
-%patch23 -p1 -b .bz1048843
-%patch24 -p1 -b .bz990539-1
-%patch25 -p1 -b .bz990539-2
-%patch26 -p1 -b .bz1018780-2
-%patch27 -p1 -b .bz990539-3
-%patch28 -p1 -b .bz990539-4
-%patch29 -p1 -b .bz990539-5
-%patch30 -p1 -b .bz990539-6
-%patch31 -p1 -b .bz990539-7
-%patch32 -p1 -b .bz1018780-3
-%patch33 -p1 -b .bz1018780-4
-%patch34 -p1 -b .bz1072564-1
-%patch35 -p1 -b .bz1072564-2
-%patch36 -p1 -b .bz1073947-1
+%patch0 -p1 -b .bz1072564-1
+%patch1 -p1 -b .bz1072564-2
+%patch2 -p1 -b .backward-fence_scsi_check_rename
+%patch3 -p1 -b .bz1121122-1
+%patch4 -p1 -b .bz1140921-1
+%patch5 -p1 -b .bz1111597-1
+%patch6 -p1 -b .bz1148762-1
+%patch7 -p1 -b .bz1153059-1
+%patch8 -p1 -b .bz1111599-1
+%patch9 -p1 -b .bz1162092-1
+%patch10 -p1 -b .bz1140921-2
+%patch11 -p1 -b .bz1140921-3
+%patch12 -p1 -b .bz1121122-2
+%patch13 -p1 -b .bz1121122-3
+%patch14 -p1 -b .bz1121122-3.5
+%patch15 -p1 -b .bz1121122-4
+%patch16 -p1 -b .bz1121122-5
+%patch17 -p1 -b .bz1173178-1
 
 %build
+./autogen.sh
 %{configure} --with-agents='%{supportedagents} %{testagents}'
 CFLAGS="$(echo '%{optflags}')" make %{_smp_mflags}
 
@@ -389,6 +347,24 @@ The fence-agents-ilo-mp package contains a fence agent for HP iLO MP devices tha
 %{_sbindir}/fence_ilo_mp
 %{_mandir}/man8/fence_ilo_mp.8*
 
+%package ilo-ssh
+License: GPLv2+ and LGPLv2+
+Group: System Environment/Base
+Summary: Fence agent for HP iLO devices via SSH
+Requires: fence-agents-common >= %{version}-%{release}
+Requires: telnet openssh-clients
+Obsoletes: fence-agents
+%description ilo-ssh
+The fence-agents-ilo-ssh package contains a fence agent for HP iLO devices that are accessed via SSH.
+%files ilo-ssh
+%defattr(-,root,root,-)
+%{_sbindir}/fence_ilo_ssh
+%{_mandir}/man8/fence_ilo_ssh.8*
+%{_sbindir}/fence_ilo3_ssh
+%{_mandir}/man8/fence_ilo3_ssh.8*
+%{_sbindir}/fence_ilo4_ssh
+%{_mandir}/man8/fence_ilo4_ssh.8*
+
 %package intelmodular
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
@@ -549,7 +525,7 @@ The fence-agents-sanbox2 package contains a fence agent for QLogic SANBox2 switc
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 Summary: Fence agent for SCSI persisent reservations
-Requires: perl sg3_utils
+Requires: sg3_utils fence-agents-common >= %{version}-%{release}
 Obsoletes: fence-agents
 %description scsi
 The fence-agents-scsi package contains fence agent for SCSI persisent reservations
@@ -601,7 +577,67 @@ The fence-agents-wti package contains a fence agent for WTI network power switch
 %{_sbindir}/fence_wti
 %{_mandir}/man8/fence_wti.8*
 
+%ifarch s390x
+%package zvm
+License: GPLv2+ and LGPLv2+
+Group: System Environment/Base
+Summary: Fence agent for z/VM hypervisors
+Requires: fence-agents-common >= %{version}-%{release}
+Requires: telnet openssh-clients
+Obsoletes: fence-agents
+%description zvm
+The fence-agents-zvm package contains a fence agent for z/VM hypervisors
+%files zvm
+%defattr(-,root,root,-)
+%{_sbindir}/fence_zvmip
+%{_mandir}/man8/fence_zvmip.8*
+%endif
+
 %changelog
+* Mon Jan 05 2015 Marek Grac <mgrac@redhat.com> - 4.0.11-10
+- fence_zvmip: Add fence_zvmip ported to fencing library
+  Resolves: rhbz#1173178
+
+* Mon Dec 01 2014 Marek Grac <mgrac@redhat.com> - 4.0.11-9
+- fence_ilo_ssh: Fix EOL issue, syslog problem and add fence_ilo_[34]_ssh symlink
+  Resolves: rhbz#1121122
+
+* Wed Nov 12 2014 Marek Grac <mgrac@redhat.com> - 4.0.11-8
+- fence_zvm: Add 'monitor' support for fence_zvmip
+  Resolves: rhbz#1140921
+
+* Mon Nov 10 2014 Marek Grac <mgrac@redhat.com> - 4.0.11-7
+- HTTPS connection do not validate certificate (introduced with rebase)
+  Resolves: rhbz#1162092
+
+* Thu Oct 16 2014 Marek Grac <mgrac@redhat.com> - 4.0.11-6
+- fence_cisco_ucs and fence_vmware_soap should logout even in case of failure
+  Resolves: rhbz#1111599
+- fence_vmware_soap: Fix issue with import of fail_usage
+  Resolves: rhbz#1153059
+
+* Thu Oct 02 2014 Marek Grac <mgrac@redhat.com> - 4.0.11-5
+- fence_wti: Fix problem with EOL introduced by rebase
+  Resolves: rhbz#1148762
+- fence_rsb: Fix issue with new firmware 
+  Resolves: rhbz#1111597
+
+* Sat Sep 20 2014 Fabio M. Di Nitto <fdinitto@redhat.com> - 4.0.11-4
+- add initial support for IBM z/VM
+  Resolves: rhbz#1140921
+
+* Mon Sep 15 2014 Marek Grac <mgrac@redhat.com> - 4.0.11-3
+- temporary removes fence-agents-amt because amtterm is missing
+
+* Wed Sep 03 2014 Marek Grac <mgrac@redhat.com> - 4.0.11-2
+- add a fence agents for AMT and iLO-ssh
+  Resolves: rhbz#1121122 rhbz#1107439
+
+* Wed Sep 03 2014 Marek Grac <mgrac@redhat.com> - 4.0.11-1
+- rebase of fence agents
+  Resolves: rhbz#1120682
+- INFO: fence_scsi_check.pl is now a python script
+
 * Wed Mar 19 2014 Marek Grac <mgrac@redhat.com> - 4.0.2-21
 - fencing: Add --ssl-secure and --ssl-insecure for fence_vmware_soap
   Resolves: rhbz#1072564
