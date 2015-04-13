@@ -16,7 +16,7 @@
 Name: fence-agents
 Summary: Fence Agents for Red Hat Cluster
 Version: 4.0.11
-Release: 10%{?alphatag:.%{alphatag}}%{?dist}
+Release: 11%{?alphatag:.%{alphatag}}%{?dist}
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: http://sourceware.org/cluster/wiki/
@@ -39,6 +39,10 @@ Patch14: bz1121122-3.5-delay_test.patch
 Patch15: bz1121122-4-symlink_ilo34_ssh.patch
 Patch16: bz1121122-5-symlink_ilo34_ssh.patch
 Patch17: bz1173178-1-rewrite_fence_zvmip.patch
+Patch18: tests-01.patch
+Patch19: tests-02.patch
+Patch20: bz1199970-fence_ilo_support_tls10.patch
+Patch21: bz1203877-fence_ipmilan-default_cipher.patch
 
 %if 0%{?rhel}
 %global supportedagents apc apc_snmp bladecenter brocade cisco_mds cisco_ucs drac5 eaton_snmp eps hpblade ibmblade ifmib ilo ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump rhevm rsb scsi vmware_soap wti
@@ -82,6 +86,10 @@ BuildRequires: autoconf automake libtool
 %patch15 -p1 -b .bz1121122-4
 %patch16 -p1 -b .bz1121122-5
 %patch17 -p1 -b .bz1173178-1
+%patch18 -p1 -b .tests-01
+%patch19 -p1 -b .tests-02
+%patch20 -p1 -b .bz1199970-1
+%patch21 -p1 -b .bz1203877-1
 
 %build
 ./autogen.sh
@@ -594,6 +602,13 @@ The fence-agents-zvm package contains a fence agent for z/VM hypervisors
 %endif
 
 %changelog
+* Wed Mar 25 2015 Marek Grac <mgrac@redhat.com> - 4.0.11-11
+- fence_ipmilan: Unset default cipher
+  Resolves: rhbz#1206294
+- fence_ilo2: Add --tls1.0
+  Resolves: rhbz#1206293
+- update scripts so 'make check' is working again
+
 * Mon Jan 05 2015 Marek Grac <mgrac@redhat.com> - 4.0.11-10
 - fence_zvmip: Add fence_zvmip ported to fencing library
   Resolves: rhbz#1173178
