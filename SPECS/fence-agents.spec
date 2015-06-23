@@ -16,7 +16,7 @@
 Name: fence-agents
 Summary: Fence Agents for Red Hat Cluster
 Version: 4.0.11
-Release: 11%{?alphatag:.%{alphatag}}%{?dist}
+Release: 13%{?alphatag:.%{alphatag}}%{?dist}
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: http://sourceware.org/cluster/wiki/
@@ -43,10 +43,14 @@ Patch18: tests-01.patch
 Patch19: tests-02.patch
 Patch20: bz1199970-fence_ilo_support_tls10.patch
 Patch21: bz1203877-fence_ipmilan-default_cipher.patch
+Patch22: bz1214359-1-fence_compute.patch
+Patch23: bz1214359-2-fence_compute.patch
+Patch24: bz1214359-3-fence_compute.patch
+Patch25: bz1214359-4-fence_compute.patch
 
 %if 0%{?rhel}
-%global supportedagents apc apc_snmp bladecenter brocade cisco_mds cisco_ucs drac5 eaton_snmp eps hpblade ibmblade ifmib ilo ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump rhevm rsb scsi vmware_soap wti
-%global allfenceagents fence-agents-apc fence-agents-apc-snmp fence-agents-bladecenter fence-agents-brocade fence-agents-cisco-mds fence-agents-cisco-ucs fence-agents-drac5 fence-agents-eaton-snmp fence-agents-eps fence-agents-hpblade fence-agents-ibmblade fence-agents-ifmib fence-agents-ilo2 fence-agents-ilo-mp fence-agents-ilo-ssh fence-agents-intelmodular fence-agents-ipdu fence-agents-ipmilan fence-agents-kdump fence-agents-rhevm fence-agents-rsb fence-agents-scsi fence-agents-vmware-soap fence-agents-wti
+%global supportedagents apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp eps hpblade ibmblade ifmib ilo ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump rhevm rsb scsi vmware_soap wti
+%global allfenceagents fence-agents-apc fence-agents-apc-snmp fence-agents-bladecenter fence-agents-brocade fence-agents-cisco-mds fence-agents-cisco-ucs fence-agents-compute fence-agents-drac5 fence-agents-eaton-snmp fence-agents-eps fence-agents-hpblade fence-agents-ibmblade fence-agents-ifmib fence-agents-ilo2 fence-agents-ilo-mp fence-agents-ilo-ssh fence-agents-intelmodular fence-agents-ipdu fence-agents-ipmilan fence-agents-kdump fence-agents-rhevm fence-agents-rsb fence-agents-scsi fence-agents-vmware-soap fence-agents-wti
 %ifarch s390x
 %global testagents virsh zvm
 %else
@@ -90,6 +94,10 @@ BuildRequires: autoconf automake libtool
 %patch19 -p1 -b .tests-02
 %patch20 -p1 -b .bz1199970-1
 %patch21 -p1 -b .bz1203877-1
+%patch22 -p1 -b .bz1214359-1
+%patch23 -p1 -b .bz1214359-2
+%patch24 -p1 -b .bz1214359-3
+%patch25 -p1 -b .bz1214359-4
 
 %build
 ./autogen.sh
@@ -241,6 +249,21 @@ The fence-agents-cisco-ucs package contains a fence agent for Cisco UCS series d
 %defattr(-,root,root,-)
 %{_sbindir}/fence_cisco_ucs
 %{_mandir}/man8/fence_cisco_ucs.8*
+
+%package compute
+License: GPLv2+ and LGPLv2+
+Group: System Environment/Base
+Summary: Fence agent for Nova compute nodes
+Requires: fence-agents-common >= %{version}-%{release}
+Requires: python-requests
+Obsoletes: fence-agents
+%description compute
+The fence-agents-compute package contains a fence agent for Nova compute nodes.
+%files compute
+%defattr(-,root,root,-)
+%{_sbindir}/fence_compute
+%{_mandir}/man8/fence_compute.8*
+
 
 %package drac5
 License: GPLv2+ and LGPLv2+
@@ -602,6 +625,10 @@ The fence-agents-zvm package contains a fence agent for z/VM hypervisors
 %endif
 
 %changelog
+* Mon Jun 08 2015 Marek Grac <mgrac@redhat.com> - 4.0.11-13
+- New fence agent fence_compute
+  Resolves: rhbz#1228599
+
 * Wed Mar 25 2015 Marek Grac <mgrac@redhat.com> - 4.0.11-11
 - fence_ipmilan: Unset default cipher
   Resolves: rhbz#1206294
