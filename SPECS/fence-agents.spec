@@ -16,7 +16,7 @@
 Name: fence-agents
 Summary: Fence Agents for Red Hat Cluster
 Version: 4.0.11
-Release: 13%{?alphatag:.%{alphatag}}%{?dist}.1
+Release: 13%{?alphatag:.%{alphatag}}%{?dist}.2
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: http://sourceware.org/cluster/wiki/
@@ -49,6 +49,10 @@ Patch24: bz1214359-3-fence_compute.patch
 Patch25: bz1214359-4-fence_compute.patch
 Patch26: bz1214359-5-fence_compute.patch
 Patch27: bz1214359-6-fence_compute.patch
+Patch28: bz1213571-fence_scsi-add_monitor.patch
+Patch29: bz1243485-1-fence_scsi-force-on.patch
+Patch30: bz1243485-2-fence_scsi-monitor.patch
+Patch31: bz1243485-3-fence_scsi_check.patch
 
 %if 0%{?rhel}
 %global supportedagents apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp eps hpblade ibmblade ifmib ilo ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump rhevm rsb scsi vmware_soap wti
@@ -102,6 +106,10 @@ BuildRequires: autoconf automake libtool
 %patch25 -p1 -b .bz1214359-4
 %patch26 -p1 -b .bz1214359-5
 %patch27 -p1 -b .bz1214359-6
+%patch28 -p1 -b .bz1213571
+%patch29 -p1 -b .bz1243485-1
+%patch30 -p1 -b .bz1243485-2
+%patch31 -p1 -b .bz1243485-3
 
 %build
 ./autogen.sh
@@ -629,6 +637,10 @@ The fence-agents-zvm package contains a fence agent for z/VM hypervisors
 %endif
 
 %changelog
+* Wed Sep 02 2015 Marek Grac <mgrac@redhat.com> - 4.0.11-13.2
+- fence_scsi loses keys after reboot
+  Resolves: rhbz#1258481
+
 * Wed Jul 15 2015 Marek Grac <mgrac@redhat.com> - 4.0.11-13.1
 - fence_compute: add support for recoding fencing operations in attrd
   Resolves: rhbz#1243505
