@@ -16,7 +16,7 @@
 Name: fence-agents
 Summary: Fence Agents for Red Hat Cluster
 Version: 4.0.11
-Release: 27%{?alphatag:.%{alphatag}}%{?dist}
+Release: 27%{?alphatag:.%{alphatag}}%{?dist}.5
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: http://sourceware.org/cluster/wiki/
@@ -89,6 +89,15 @@ Patch64: bz1256908-fence_ilo-tls_negotiation.patch
 Patch65: bz1259319-fence_apc_v6.patch
 Patch66: bz1257137-3-fence_ipmilan_regression.patch
 Patch67: bz1274432-fence_brocade-fix_incorrect_return.patch
+Patch68: bz1265426-1-fence_scsi_hard.patch
+Patch69: bz1265426-2-fence_scsi_hard.patch
+Patch70: bz1265426-3-fence_scsi_hard.patch
+Patch71: bz1265426-4-fence_scsi_hard.patch
+Patch72: bz1299577-fence_compute.patch
+Patch73: bz1303698-fence_cisco_ucs-Obtain-status-of-device-from-differe.patch
+Patch74: bz1303698-2-fence_cisco_ucs-Add-missing-as-off.patch
+Patch75: bz1303698-3-fence_cisco_ucs-Update-XML-metadata.patch
+Patch76: bz1303698-4-fence_cisco_ucs-Update-XML-metadata.patch
 
 %if 0%{?rhel}
 %global supportedagents apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan mpath kdump rhevm rsa rsb scsi vmware_soap wti
@@ -182,6 +191,15 @@ BuildRequires: autoconf automake libtool
 %patch65 -p1 -b .bz1259319
 %patch66 -p1 -b .bz1257137-3
 %patch67 -p1 -b .bz1274432-1
+%patch68 -p1 -b .bz1265426-1
+%patch69 -p1 -b .bz1265426-2
+%patch70 -p1 -b .bz1265426-3
+%patch71 -p1 -b .bz1265426-4
+%patch72 -p1 -b .bz1299577
+%patch73 -p1 -b .bz1303698
+%patch74 -p1 -b .bz1303698-2
+%patch75 -p1 -b	.bz1303698-3
+%patch76 -p1 -b	.bz1303698-4
 
 %build
 ./autogen.sh
@@ -686,6 +704,8 @@ The fence-agents-scsi package contains fence agent for SCSI persisent reservatio
 %defattr(-,root,root,-)
 %{_sbindir}/fence_scsi
 %{_datadir}/cluster/fence_scsi_check.pl
+%{_datadir}/cluster/fence_scsi_check
+%{_datadir}/cluster/fence_scsi_check_hardreboot
 %{_mandir}/man8/fence_scsi.8*
 
 %package virsh
@@ -747,6 +767,22 @@ The fence-agents-zvm package contains a fence agent for z/VM hypervisors
 %endif
 
 %changelog
+* Tue Feb 09 2016 Marek Grac <mgrac@redhat.com> - 4.0.11-27.5
+- fence_cisco_ucs: Change endpoint for 'status' action
+  Resolves: rhb#1303698
+
+* Tue Feb 02 2016 Marek Grac <mgrac@redhat.com> - 4.0.11-27.4
+- fence_cisco_ucs: Change endpoint for 'status' action
+  Resolves: rhb#1303698
+
+* Wed Jan 20 2016 Marek Grac <mgrac@redhat.com> - 4.0.11-30
+- fence_compute: Replace with current implementation
+  Resolves: rhbz#1299577
+
+* Wed Dec 16 2015 Marek Grac <mgrac@redhat.com> - 4.0.11-27.2
+- fence_scsi: Add fence_scsi_check_hardreboot
+  Resolves: rhbz#bz1292071
+
 * Mon Oct 26 2015 Marek Grac <mgrac@redhat.com> - 4.0.11-27
 - fence_brocade: Fix return status in get_power_status
   Resolves: rhbz#1274431
@@ -776,7 +812,6 @@ The fence-agents-zvm package contains a fence agent for z/VM hypervisors
   Resolves: 1102727
 - manual pages now describe 'list-status' properly
 
-bz1102727-3-fence_mpath.patch bz1250586-2-list_status.patch
 * Tue Aug 11 2015 Marek Grac <mgrac@redhat.com> - 4.0.11-20
 - fencing: Fix place where --plug + --port-as-ip are tested
   Resolves: rhbz#1214522
