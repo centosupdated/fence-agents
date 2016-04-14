@@ -16,7 +16,7 @@
 Name: fence-agents
 Summary: Fence Agents for Red Hat Cluster
 Version: 4.0.11
-Release: 27%{?alphatag:.%{alphatag}}%{?dist}.5
+Release: 27%{?alphatag:.%{alphatag}}%{?dist}.7
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: http://sourceware.org/cluster/wiki/
@@ -98,6 +98,7 @@ Patch73: bz1303698-fence_cisco_ucs-Obtain-status-of-device-from-differe.patch
 Patch74: bz1303698-2-fence_cisco_ucs-Add-missing-as-off.patch
 Patch75: bz1303698-3-fence_cisco_ucs-Update-XML-metadata.patch
 Patch76: bz1303698-4-fence_cisco_ucs-Update-XML-metadata.patch
+Patch77: bz1322702-fix-automatic-nova-evacuate.patch
 
 %if 0%{?rhel}
 %global supportedagents apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan mpath kdump rhevm rsa rsb scsi vmware_soap wti
@@ -200,6 +201,7 @@ BuildRequires: autoconf automake libtool
 %patch74 -p1 -b .bz1303698-2
 %patch75 -p1 -b	.bz1303698-3
 %patch76 -p1 -b	.bz1303698-4
+%patch77 -p1 -b	.bz1322702
 
 %build
 ./autogen.sh
@@ -767,13 +769,18 @@ The fence-agents-zvm package contains a fence agent for z/VM hypervisors
 %endif
 
 %changelog
+* Tue Apr 05 2016 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-27.7
+- fence_compute: fix evacuation not working when instance was created
+  by non-admin user
+  Resolves: rhbz#1322702
+
 * Tue Feb 09 2016 Marek Grac <mgrac@redhat.com> - 4.0.11-27.5
 - fence_cisco_ucs: Change endpoint for 'status' action
-  Resolves: rhb#1303698
+  Resolves: rhbz#1303698
 
 * Tue Feb 02 2016 Marek Grac <mgrac@redhat.com> - 4.0.11-27.4
 - fence_cisco_ucs: Change endpoint for 'status' action
-  Resolves: rhb#1303698
+  Resolves: rhbz#1303698
 
 * Wed Jan 20 2016 Marek Grac <mgrac@redhat.com> - 4.0.11-30
 - fence_compute: Replace with current implementation
