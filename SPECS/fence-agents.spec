@@ -16,7 +16,7 @@
 Name: fence-agents
 Summary: Fence Agents for Red Hat Cluster
 Version: 4.0.11
-Release: 27%{?alphatag:.%{alphatag}}%{?dist}.9
+Release: 47%{?alphatag:.%{alphatag}}%{?dist}
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: http://sourceware.org/cluster/wiki/
@@ -93,14 +93,31 @@ Patch68: bz1265426-1-fence_scsi_hard.patch
 Patch69: bz1265426-2-fence_scsi_hard.patch
 Patch70: bz1265426-3-fence_scsi_hard.patch
 Patch71: bz1265426-4-fence_scsi_hard.patch
-Patch72: bz1299577-fence_compute.patch
-Patch73: bz1303698-fence_cisco_ucs-Obtain-status-of-device-from-differe.patch
-Patch74: bz1303698-2-fence_cisco_ucs-Add-missing-as-off.patch
-Patch75: bz1303698-3-fence_cisco_ucs-Update-XML-metadata.patch
-Patch76: bz1303698-4-fence_cisco_ucs-Update-XML-metadata.patch
-Patch77: bz1322702-fix-automatic-nova-evacuate.patch
-Patch78: bz1323962-1-fence_cisco_ucs-Obtain-status-from-different-attr.patch
-Patch79: bz1323962-2-fence_cisco_ucs-Obtain-status-from-different-attr.patch
+Patch72: bz1283084-fence_compute.patch
+Patch73: bz1298430-fence_cisco_ucs-status.patch
+Patch74: bz1298430-2-fence_cisco_ucs-Add-missing-as-off.patch
+Patch75: bz1298430-3-Update-XML-metadata.patch
+Patch76: bz1298430-4-Update-XML-metadata.patch
+Patch77: bz1298430-1-fence_cisco_ucs-Obtain-status-from-different-attr.patch
+Patch78: bz1254821-fence_virsh-missing-as-off-1.patch
+Patch79: bz1254821-fence_virsh-missing-as-off-2.patch
+Patch80: bz1275250-fence_ipmilan-fix-power_wait-regression.patch
+Patch81: bz1286045-fence_ipmilan-add-diag-action.patch
+Patch82: bz1271780-fence_ipmilan-cycle-report-success-before-powered-off.patch
+Patch83: bz1280139-fence_scsi-fix-persistentl-typo-in-short-desc.patch
+Patch84: bz1280151-1-fence_scsi-remove-dev-dm-X-reference.patch
+Patch85: bz1280151-2-fence_scsi-remove-dev-dm-X-reference.patch
+Patch86: bz1287059-1-fence_rhevm-add-filter-header.patch
+#Patch87: bz1296201-fence_amt_ws-new-fence-agent.patch
+Patch88: bz1313561-fence_compute-locate-all-instances-to-be-evacuated.patch
+Patch89: bz1285523-1-fence_compute-taggable-instance-support.patch
+Patch90: bz1285523-2-fence_compute-taggable-instance-support.patch
+Patch91: bz1334162-fence_compute-improved-fqdn-handling.patch
+Patch92: bz1342584-fence_apc-fix-connection-timed-out.patch
+Patch93: bz1287311-1-fence_compute-real-status-in-record-only-mode.patch
+Patch94: bz1287311-2-fence_compute-real-status-in-record-only-mode.patch
+Patch95: bz1298430-2-fence_cisco_ucs-status.patch
+Patch96: bz1287059-2-fence_rhevm-add-filter-header.patch
 
 %if 0%{?rhel}
 %global supportedagents apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan mpath kdump rhevm rsa rsb scsi vmware_soap wti
@@ -120,7 +137,7 @@ BuildRoot: %(mktemp -ud %{_tmppath}/%{name}-%{version}-%{release}-XXXXXX)
 BuildRequires: glibc-devel
 BuildRequires: gnutls-utils
 BuildRequires: libxslt
-BuildRequires: python pexpect python-pycurl python-suds python-requests
+BuildRequires: python pexpect python-pycurl python-suds python-requests openwsman-python
 BuildRequires: net-snmp-utils
 BuildRequires: autoconf automake libtool
 
@@ -198,14 +215,31 @@ BuildRequires: autoconf automake libtool
 %patch69 -p1 -b .bz1265426-2
 %patch70 -p1 -b .bz1265426-3
 %patch71 -p1 -b .bz1265426-4
-%patch72 -p1 -b .bz1299577
-%patch73 -p1 -b .bz1303698
-%patch74 -p1 -b .bz1303698-2
-%patch75 -p1 -b	.bz1303698-3
-%patch76 -p1 -b	.bz1303698-4
-%patch77 -p1 -b	.bz1322702
-%patch78 -p1 -b .bz1323962
-%patch79 -p1 -b .bz1323962-2
+%patch72 -p1 -b .bz1283084
+%patch73 -p1 -b .bz1298430
+%patch74 -p1 -b .bz1298430-2
+%patch75 -p1 -b	.bz1298430-3
+%patch76 -p1 -b	.bz1298430-4
+%patch77 -p1 -b .bz1298430-1
+%patch78 -p1 -b .bz1254821-1
+%patch79 -p1 -b .bz1254821-2
+%patch80 -p1 -b .bz1275250
+%patch81 -p1 -b .bz1286045
+%patch82 -p1 -b .bz1271780
+%patch83 -p1 -b .bz1280139
+%patch84 -p1 -b .bz1280151-1
+%patch85 -p1 -F1 -b .bz1280151-2
+%patch86 -p1 -b .bz1287059-1
+#%patch87 -p1 -b .bz1296201
+%patch88 -p1 -b .bz1313561
+%patch89 -p1 -b .bz1285523-1
+%patch90 -p1 -b .bz1285523-2
+%patch91 -p1 -b .bz1334162
+%patch92 -p1 -b .bz1342584
+%patch93 -p1 -b .bz1287311-1
+%patch94 -p1 -F2 -b .bz1287311-2
+%patch95 -p1 -b .bz1298430-2
+%patch96 -p1 -F2 -b .bz1287059-2
 
 %build
 ./autogen.sh
@@ -233,7 +267,7 @@ power management for several devices.
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 Summary: Common utilities for fence agents
-Requires: python pexpect
+Requires: python pexpect python-pycurl
 %description common
 Red Hat Fence Agents is a collection of scripts and libraries to handle remote power management for various devices.
 %files common
@@ -245,7 +279,7 @@ Red Hat Fence Agents is a collection of scripts and libraries to handle remote p
 %{_datadir}/fence/fencing_snmp.py
 
 %package all
-License: GPLv2+ and LGPLv2+
+License: GPLv2+, LGPLv2+ and ASL 2.0
 Group: System Environment/Base
 Summary: Fence agents
 Requires: %{allfenceagents}
@@ -773,34 +807,90 @@ The fence-agents-zvm package contains a fence agent for z/VM hypervisors
 %endif
 
 %changelog
-* Thu Aug 25 2016 Marek Grac <mgrac@redhat.com> - 4.0.11-27.9
-- fence_cisco_ucs: Change endpoint for 'status' action
-  Resolves: rhbz#1323962
+* Wed Aug 31 2016 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-47
+- fence_rhevm: fix issues on RHEV 4
+  Resolves: rhbz#1287059
 
-* Wed Apr 13 2016 Marek Grac <mgrac@redhat.com> - 4.0.11-27.8
-- fence_cisco_ucs: Change endpoint for 'status' action
-  Resolves: rhbz#1323962
+* Thu Aug 25 2016 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-46
+  Resolves: rhbz#1298430
 
-* Tue Apr 05 2016 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-27.7
-- fence_compute: fix evacuation not working when instance was created
-  by non-admin user
-  Resolves: rhbz#1322702
+* Thu Aug 25 2016 Marek Grac <mgrac@redhat.com> - 4.0.11-45
+- fence_cisco_ucs: Change method for obtaining status
+  Resolves: rhbz#1298430
 
-* Tue Feb 09 2016 Marek Grac <mgrac@redhat.com> - 4.0.11-27.5
-- fence_cisco_ucs: Change endpoint for 'status' action
-  Resolves: rhbz#1303698
+* Wed Aug 17 2016 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-44
+- fence_mpath: update info to say unique key per node instead of per
+  node/device
+  Resolves: rhbz#1280151
 
-* Tue Feb 02 2016 Marek Grac <mgrac@redhat.com> - 4.0.11-27.4
-- fence_cisco_ucs: Change endpoint for 'status' action
-  Resolves: rhbz#1303698
+* Tue Jul 12 2016 Marek Grac <mgrac@redhat.com> - 4.0.11-43
+- change in spec file
+  Resolves: rhbz#1353221
+
+* Thu Jul  7 2016 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-42
+- fence-agents-common: add dependency on python-pycurl
+  Resolves: rhbz#1353221
+
+* Wed Jul  6 2016 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-41
+- fence_compute: perform real status operation in record-only mode
+  Resolves: rhbz#1287311
+
+* Mon Jul  4 2016 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-40
+- fence_compute: improved FQDN handling
+  Resolves: rhbz#1334162
+
+* Wed Jun 22 2016 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-39
+- fence_apc: fix "Connection timed out" issue
+  Resolves: rhbz#1342584
+
+* Wed Jun 15 2016 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-38
+- fence_compute: advertise as fabric device
+  Resolves: rhbz#1287301
+
+* Tue Jun 14 2016 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-37
+- fence_compute: add taggable instance support
+  Resolves: rhbz#1285523
+
+* Tue May 31 2016 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-34
+- fence_virsh: add --missing-as-off
+  Resolves: rhbz#1254821
+- fence_ipmilan: fix power_wait regression
+  Resolves: rhbz#1275250
+- fence_ipmilan: add diag action
+  Resolves: rhbz#1286045
+- fence_ipmilan: warn that cycle method can report success before node
+  is powered off
+  Resolves: rhbz#1271780
+- fence_scsi: fix persistentl typo in short desc
+  Resolves: rhbz#1280139
+- fence_scsi: remove /dev/dm-X reference
+  Resolves: rhbz#1280151
+- fence_rhevm: add Filter header
+  Resolves: rhbz#1287059
+- fence_amt_ws: new fence agent
+  Resolves: rhbz#1296201
+- fence_compute: fix to locate all instances to be evacuated
+ Resolves: rhbz#1313561
+
+* Mon Feb 22 2016 Marek Grac <mgrac@redhat.com> - 4.0.11-33
+- fence_cisco_ucs: Obtain status from different attribute
+  Resolves: rhbz#1298430
+
+* Tue Feb 09 2016 Marek Grac <mgrac@redhat.com> - 4.0.11-32
+- fence_cisco_ucs: Obtain status from different endpoint
+  Resolves: rhbz#1298430
+
+* Mon Feb 01 2016 Marek Grac <mgrac@redhat.com> - 4.0.11-31
+- fence_cisco_ucs: Obtain status from different endpoint
+  Resolves: rhbz#1298430
 
 * Wed Jan 20 2016 Marek Grac <mgrac@redhat.com> - 4.0.11-30
 - fence_compute: Replace with current implementation
-  Resolves: rhbz#1299577
+  Resolves: rhbz#1283084
 
-* Wed Dec 16 2015 Marek Grac <mgrac@redhat.com> - 4.0.11-27.2
+* Wed Dec 16 2015 Marek Grac <mgrac@redhat.com> - 4.0.11-28
 - fence_scsi: Add fence_scsi_check_hardreboot
-  Resolves: rhbz#bz1292071
+  Resolves: rhbz#bz1265426
 
 * Mon Oct 26 2015 Marek Grac <mgrac@redhat.com> - 4.0.11-27
 - fence_brocade: Fix return status in get_power_status
@@ -831,6 +921,7 @@ The fence-agents-zvm package contains a fence agent for z/VM hypervisors
   Resolves: 1102727
 - manual pages now describe 'list-status' properly
 
+bz1102727-3-fence_mpath.patch bz1250586-2-list_status.patch
 * Tue Aug 11 2015 Marek Grac <mgrac@redhat.com> - 4.0.11-20
 - fencing: Fix place where --plug + --port-as-ip are tested
   Resolves: rhbz#1214522
