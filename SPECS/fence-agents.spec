@@ -16,7 +16,7 @@
 Name: fence-agents
 Summary: Fence Agents for Red Hat Cluster
 Version: 4.0.11
-Release: 47%{?alphatag:.%{alphatag}}%{?dist}
+Release: 47%{?alphatag:.%{alphatag}}%{?dist}.2
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: http://sourceware.org/cluster/wiki/
@@ -118,6 +118,8 @@ Patch93: bz1287311-1-fence_compute-real-status-in-record-only-mode.patch
 Patch94: bz1287311-2-fence_compute-real-status-in-record-only-mode.patch
 Patch95: bz1298430-2-fence_cisco_ucs-status.patch
 Patch96: bz1287059-2-fence_rhevm-add-filter-header.patch
+Patch97: bz1387590-compute-fix-plug-domain-name-nova-force-down.patch
+Patch98: bz1397889-monitor_port_as_ip.patch
 
 %if 0%{?rhel}
 %global supportedagents apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan mpath kdump rhevm rsa rsb scsi vmware_soap wti
@@ -240,6 +242,8 @@ BuildRequires: autoconf automake libtool
 %patch94 -p1 -F2 -b .bz1287311-2
 %patch95 -p1 -b .bz1298430-2
 %patch96 -p1 -F2 -b .bz1287059-2
+%patch97 -p1 -b .bz1393789
+%patch98 -p1 -b .bz1397889
 
 %build
 ./autogen.sh
@@ -807,6 +811,14 @@ The fence-agents-zvm package contains a fence agent for z/VM hypervisors
 %endif
 
 %changelog
+* Wed Nov 23 2016 Marek Grac <mgrac@redhat.com> - 4.0.11-47.2
+- fencing: Fix 'monitor' action for devices with --port-as-ip
+  Resolves: rhbz#1397889
+
+* Wed Nov  9 2016 Andrew Beekhof <abeekhof@redhat.com> - 4.0.11-47.1
+- fence_compute: Improved FQDN and Nova handling
+  Resolves: rhbz#1393789
+
 * Wed Aug 31 2016 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-47
 - fence_rhevm: fix issues on RHEV 4
   Resolves: rhbz#1287059
