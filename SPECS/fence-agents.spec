@@ -16,7 +16,7 @@
 Name: fence-agents
 Summary: Fence Agents for Red Hat Cluster
 Version: 4.0.11
-Release: 47%{?alphatag:.%{alphatag}}%{?dist}.2
+Release: 47%{?alphatag:.%{alphatag}}%{?dist}.3
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: http://sourceware.org/cluster/wiki/
@@ -120,6 +120,7 @@ Patch95: bz1298430-2-fence_cisco_ucs-status.patch
 Patch96: bz1287059-2-fence_rhevm-add-filter-header.patch
 Patch97: bz1387590-compute-fix-plug-domain-name-nova-force-down.patch
 Patch98: bz1397889-monitor_port_as_ip.patch
+Patch99: bz1412722-cisco_ucs-admin.patch
 
 %if 0%{?rhel}
 %global supportedagents apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan mpath kdump rhevm rsa rsb scsi vmware_soap wti
@@ -244,6 +245,7 @@ BuildRequires: autoconf automake libtool
 %patch96 -p1 -F2 -b .bz1287059-2
 %patch97 -p1 -b .bz1393789
 %patch98 -p1 -b .bz1397889
+%patch99 -p1 -b .bz1412722
 
 %build
 ./autogen.sh
@@ -811,6 +813,10 @@ The fence-agents-zvm package contains a fence agent for z/VM hypervisors
 %endif
 
 %changelog
+* Mon Jan 23 2017 Marek Grac <mgrac@redhat.com> - 4.0.11-47.3
+- fence_cisco_ucs: Change command sent to UCS
+  Resolves: rhbz#1412722
+
 * Wed Nov 23 2016 Marek Grac <mgrac@redhat.com> - 4.0.11-47.2
 - fencing: Fix 'monitor' action for devices with --port-as-ip
   Resolves: rhbz#1397889
