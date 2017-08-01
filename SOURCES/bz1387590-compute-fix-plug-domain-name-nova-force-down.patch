@@ -1,4 +1,4 @@
---- a/fence/agents/compute/fence_compute.py	2016-11-10 22:45:09.824853109 +1100
+--- a/fence/agents/compute/fence_compute.py	2016-11-10 18:03:41.473498575 +1100
 +++ b/fence/agents/compute/fence_compute.py	2016-11-10 12:45:28.766603941 +1100
 @@ -45,7 +45,7 @@ def get_power_status(_, options):
  					else:
@@ -137,7 +137,7 @@
 +		except Exception as e:
 +			logging.warning("Nova connection failed. %s: %s" % (e.__class__.__name__, e))
 +			
-+	fail_usage("Couldn't obtain a supported connection to nova, tried: %s" % repr(versions))
++	logging.warning("Couldn't obtain a supported connection to nova, tried: %s\n" % repr(versions))
  
  def define_new_opts():
  	all_opt["endpoint-type"] = {

@@ -16,7 +16,7 @@
 Name: fence-agents
 Summary: Fence Agents for Red Hat Cluster
 Version: 4.0.11
-Release: 47%{?alphatag:.%{alphatag}}%{?dist}.5
+Release: 66%{?alphatag:.%{alphatag}}%{?dist}
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: http://sourceware.org/cluster/wiki/
@@ -119,17 +119,34 @@ Patch94: bz1287311-2-fence_compute-real-status-in-record-only-mode.patch
 Patch95: bz1298430-2-fence_cisco_ucs-status.patch
 Patch96: bz1287059-2-fence_rhevm-add-filter-header.patch
 Patch97: bz1387590-compute-fix-plug-domain-name-nova-force-down.patch
-Patch98: bz1397889-monitor_port_as_ip.patch
-Patch99: bz1412722-cisco_ucs-admin.patch
-Patch100: bz1437965-1-fence_compute-project_id-to-project_name.patch
-Patch101: bz1437965-2-fence_compute-project_id-to-project_name.patch
+Patch98: bz1390915-monitor_port_as_ip.patch
+Patch99: bz1337236-fence_sbd.patch
+Patch100: bz1410881-cisco_ucs-admin.patch
+Patch101: bz1384073-fence_compute-fix-connectionerror-exception.patch
+Patch102: bz1377389-fence_ipmilan-add-target-support.patch
+Patch103: bz1376481-1-fence_lpar-fix-monitor-fails.patch
+Patch104: bz1376481-2-fence_lpar-fix-monitor-fails.patch
+Patch105: bz1393962-fence_vmware_soap-ssl-insecure-suppress-warning.patch
+Patch106: bz1377972-1-CI-dont-test-paths-in-metadata.patch
+Patch107: bz1433948-1-validate-all-action.patch
+Patch108: bz1433948-2-validate-all-action.patch
+Patch109: bz1422499-fence_rhevm-disable-http-filter.patch
+Patch110: bz1403028-fencing-parameters_stdin.patch
+Patch111: bz1377972-2-CI-dont-test-paths-in-metadata.patch
+Patch112: bz1426693-1-fence_compute-project_id-to-project_name.patch
+Patch113: bz1426693-2-fence_compute-project_id-to-project_name.patch
+Patch114: bz1459199-fence_vmware_soap-fix-for-selfsigned-certificate.patch
 
 %if 0%{?rhel}
-%global supportedagents apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan mpath kdump rhevm rsa rsb scsi vmware_soap wti
-%global allfenceagents fence-agents-apc fence-agents-apc-snmp fence-agents-bladecenter fence-agents-brocade fence-agents-cisco-mds fence-agents-cisco-ucs fence-agents-compute fence-agents-drac5 fence-agents-eaton-snmp fence-agents-emerson fence-agents-eps fence-agents-hpblade fence-agents-ibmblade fence-agents-ifmib fence-agents-ilo2 fence-agents-ilo-moonshot fence-agents-ilo-mp fence-agents-ilo-ssh fence-agents-intelmodular fence-agents-ipdu fence-agents-ipmilan fence-agents-mpath fence-agents-kdump fence-agents-rhevm fence-agents-rsa fence-agents-rsb fence-agents-scsi fence-agents-vmware-soap fence-agents-wti
+%global supportedagents apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan mpath kdump rhevm rsa rsb sbd scsi vmware_soap wti
+%global allfenceagents fence-agents-apc fence-agents-apc-snmp fence-agents-bladecenter fence-agents-brocade fence-agents-cisco-mds fence-agents-cisco-ucs fence-agents-compute fence-agents-drac5 fence-agents-eaton-snmp fence-agents-emerson fence-agents-eps fence-agents-hpblade fence-agents-ibmblade fence-agents-ifmib fence-agents-ilo2 fence-agents-ilo-moonshot fence-agents-ilo-mp fence-agents-ilo-ssh fence-agents-intelmodular fence-agents-ipdu fence-agents-ipmilan fence-agents-mpath fence-agents-kdump fence-agents-rhevm fence-agents-rsa fence-agents-rsb fence-agents-sbd fence-agents-scsi fence-agents-vmware-soap fence-agents-wti
+%ifarch ppc64le
+%global testagents virsh lpar
+%endif
 %ifarch s390x
 %global testagents virsh zvm
-%else
+%endif
+%ifnarch ppc64le s390x
 %global testagents virsh
 %endif
 %endif
@@ -245,11 +262,24 @@ BuildRequires: autoconf automake libtool
 %patch94 -p1 -F2 -b .bz1287311-2
 %patch95 -p1 -b .bz1298430-2
 %patch96 -p1 -F2 -b .bz1287059-2
-%patch97 -p1 -b .bz1393789
-%patch98 -p1 -b .bz1397889
-%patch99 -p1 -b .bz1412722
-%patch100 -p1 -b .bz1437965-1
-%patch101 -p1 -b .bz1437965-2
+%patch97 -p1 -b .bz1387590
+%patch98 -p1 -b .bz1390915
+%patch99 -p1 -b .bz1337236
+%patch100 -p1 -b .bz1410881
+%patch101 -p1 -b .bz1384073
+%patch102 -p1 -b .bz1377389
+%patch103 -p1 -F2 -b .bz1376481-1
+%patch104 -p1 -b .bz1376481-2
+%patch105 -p1 -b .bz1393962
+%patch106 -p1 -b .bz1377972-1
+%patch107 -p1 -b .bz1433948-1
+%patch108 -p1 -F1 -b .bz1433948-2
+%patch109 -p1 -b .bz1422499
+%patch110 -p1 -b .bz1403028
+%patch111 -p1 -b .bz1377972-2
+%patch112 -p1 -b .bz1426693-1
+%patch113 -p1 -b .bz1426693-2
+%patch114 -p1 -b .bz1459199
 
 %build
 ./autogen.sh
@@ -277,9 +307,12 @@ power management for several devices.
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 Summary: Common utilities for fence agents
-Requires: python pexpect python-pycurl
+Requires: python pexpect python-pycurl policycoreutils-python
 %description common
 Red Hat Fence Agents is a collection of scripts and libraries to handle remote power management for various devices.
+%post common
+/usr/sbin/semanage boolean -S targeted -N -m --on fenced_can_ssh
+/usr/sbin/semanage boolean -S targeted -N -m --on fenced_can_network_connect
 %files common
 %defattr(-,root,root,-)
 %doc doc/COPYING.* doc/COPYRIGHT doc/README.licence
@@ -295,6 +328,12 @@ Summary: Fence agents
 Requires: %{allfenceagents}
 %ifarch i686 x86_64
 Requires: fence-virt
+%endif
+%ifarch ppc64le
+Requires: fence-agents-lpar
+%endif
+%ifarch s390x
+Requires: fence-agents-zvm
 %endif
 Provides: fence-agents = %{version}-%{release}
 Obsoletes: fence-agents < 3.1.13
@@ -669,7 +708,7 @@ The fence-agents-ldom package contains a fence agent for Sun LDom devices that a
 %{_mandir}/man8/fence_ldom.8*
 %endif
 
-%if 0%{?fedora}
+%ifarch ppc64le
 %package lpar
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
@@ -741,6 +780,19 @@ The fence-agents-sanbox2 package contains a fence agent for QLogic SANBox2 switc
 %{_sbindir}/fence_sanbox2
 %{_mandir}/man8/fence_sanbox2.8*
 %endif
+
+%package sbd
+License: GPLv2+ and LGPLv2+
+Group: System Environment/Base
+Summary: Fence agent for SBD (storage-based death)
+Requires: fence-agents-common >= %{version}-%{release}
+Obsoletes: fence-agents
+%description sbd
+The fence-agents-sbd package contains fence agent for SBD (storage-based death)
+%files sbd
+%defattr(-,root,root,-)
+%{_sbindir}/fence_sbd
+%{_mandir}/man8/fence_sbd.8*
 
 %package scsi
 License: GPLv2+ and LGPLv2+
@@ -817,21 +869,84 @@ The fence-agents-zvm package contains a fence agent for z/VM hypervisors
 %endif
 
 %changelog
-* Mon Apr  3 2017 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-47.5
+* Fri Jun 16 2017 Marek Grac <mgrac@redhat.com> - 4.0.11-66
+- Set SELinux booleans even when SELinux is disabled
+  Resolves: rhbz#1457887
+
+* Thu Jun 15 2017 Marek Grac <mgrac@redhat.com> - 4.0.11-65
+- Set SELinux booleans even when SELinux is disabled
+  Resolves: rhbz#1457887
+
+* Wed Jun  7 2017 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-64
+- fence_vmware_soap: fix for self-signed certificates
+  Resolves: rhbz#1459199
+
+* Tue May 30 2017 Marek Grac <mgrac@redhat.com> - 4.0.11-63
+- Add dependencies on policycoreutils
+  Resolves: rhbz#1427986
+
+* Wed May 17 2017 Marek Grac <mgrac@redhat.com> - 4.0.11-62
+- Set SELinux booleans required for fence agent integration with cluster
+  Resolves: rhbz#1427986
+
+* Thu May  4 2017 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-61
+- fence_ipmilan: add target (ipmilan -t <target>) support
+  Resolves: rhbz#1377389
+
+* Mon Apr  3 2017 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-60
 - fence_compute: fix project_id changed to project_name in Nova API
-  Resolves: rhbz#1437965
+  Resolves: rhbz#1426693
 
-* Mon Jan 23 2017 Marek Grac <mgrac@redhat.com> - 4.0.11-47.3
-- fence_cisco_ucs: Change command sent to UCS
-  Resolves: rhbz#1412722
+* Thu Mar 23 2017 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-58
+- CI: dont test paths in metadata
+  Resolves: rhbz#1377972
 
-* Wed Nov 23 2016 Marek Grac <mgrac@redhat.com> - 4.0.11-47.2
-- fencing: Fix 'monitor' action for devices with --port-as-ip
-  Resolves: rhbz#1397889
+* Wed Mar 22 2017 Marek Grac <mgrac@redhat.com> - 4.0.11-57
+- Set SELinux booleans required for fence agent integration with cluster
+  Resolves: rhbz#1427986
+- Add consistency of parameters between STDIN and command-line
+  Resolves: rhbz#1403028
 
-* Wed Nov  9 2016 Andrew Beekhof <abeekhof@redhat.com> - 4.0.11-47.1
+* Tue Mar 21 2017 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-56
+- fencing: add validate-all action
+  Resolves: rhbz#1433948
+- fence_rhevm: add "--disable-http-filter" to be able to explicitly
+  use oVirt API version 3
+  Resolves: rhbz#1422499
+
+* Wed Mar 01 2017 Marek Grac <mgrac@redhat.com> - 4.0.11-54
+- fence_lpar: Fix monitor action on IVM systems
+  Resolves: rhbz#1376481
+
+* Tue Feb 21 2017 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-53
 - fence_compute: Improved FQDN and Nova handling
-  Resolves: rhbz#1393789
+  Resolves: rhbz#1387590
+
+* Tue Feb 14 2017 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-52
+- fence_compute: fix ConnectionError
+  Resolves: rhbz#1384073
+- fence_lpar: add IVM support and improve error handling
+  Resolves: rhbz#1376481
+- fence_vmware_soap: suppress warning for --ssl-insecure
+  Resolves: rhbz#1393962
+- Add support for "s" for seconds for delay, *_timeout, *_wait parameters
+  Resolves: rhbz#1377928
+- fence-agents-zvm: add to fence-agents-all dependencies for s390x
+  Resolves: rhbz#1255700
+- Build for ppc64le
+  Resolves: rhbz#1402566
+
+* Mon Jan 23 2017 Marek Grac <mgrac@redhat.com>
+- fence_cisco_ucs: Change commands send to UCS
+  Resolves: rhbz#1410881
+
+* Wed Jan 11 2017 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-50
+- fence_sbd: new fence agent
+  Resolves: rhbz#1337236
+
+* Wed Nov 23 2016 Marek Grac <mgrac@redhat.com> - 4.0.11-49
+- fencing: Fix 'monitor' action for devices with --port-as-ip
+  Resolves: rhbz#1390915
 
 * Wed Aug 31 2016 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-47
 - fence_rhevm: fix issues on RHEV 4
@@ -896,7 +1011,7 @@ The fence-agents-zvm package contains a fence agent for z/VM hypervisors
 - fence_amt_ws: new fence agent
   Resolves: rhbz#1296201
 - fence_compute: fix to locate all instances to be evacuated
- Resolves: rhbz#1313561
+  Resolves: rhbz#1313561
 
 * Mon Feb 22 2016 Marek Grac <mgrac@redhat.com> - 4.0.11-33
 - fence_cisco_ucs: Obtain status from different attribute

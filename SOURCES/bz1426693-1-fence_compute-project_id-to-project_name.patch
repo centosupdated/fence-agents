@@ -66,15 +66,6 @@ index 0a238b6..4b229b0 100644
  		try:
  			nova.hypervisors.list()
  			return
-@@ -329,7 +361,7 @@ def create_nova_connection(options):
- 		except Exception as e:
- 			logging.warning("Nova connection failed. %s: %s" % (e.__class__.__name__, e))
- 			
--	fail_usage("Couldn't obtain a supported connection to nova, tried: %s" % repr(versions))
-+	logging.warning("Couldn't obtain a supported connection to nova, tried: %s\n" % repr(versions))
- 
- def define_new_opts():
- 	all_opt["endpoint-type"] = {
 @@ -417,7 +449,7 @@ def main():
  	global override_status
  	atexit.register(atexit_handler)
