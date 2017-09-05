@@ -16,7 +16,7 @@
 Name: fence-agents
 Summary: Fence Agents for Red Hat Cluster
 Version: 4.0.11
-Release: 66%{?alphatag:.%{alphatag}}%{?dist}
+Release: 66%{?alphatag:.%{alphatag}}%{?dist}.1
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: http://sourceware.org/cluster/wiki/
@@ -136,6 +136,7 @@ Patch111: bz1377972-2-CI-dont-test-paths-in-metadata.patch
 Patch112: bz1426693-1-fence_compute-project_id-to-project_name.patch
 Patch113: bz1426693-2-fence_compute-project_id-to-project_name.patch
 Patch114: bz1459199-fence_vmware_soap-fix-for-selfsigned-certificate.patch
+Patch115: bz1479851-fence_compute-fence_scsi-fix-parameters.patch
 
 %if 0%{?rhel}
 %global supportedagents apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan mpath kdump rhevm rsa rsb sbd scsi vmware_soap wti
@@ -280,6 +281,7 @@ BuildRequires: autoconf automake libtool
 %patch112 -p1 -b .bz1426693-1
 %patch113 -p1 -b .bz1426693-2
 %patch114 -p1 -b .bz1459199
+%patch115 -p1 -b .bz1479851
 
 %build
 ./autogen.sh
@@ -869,6 +871,10 @@ The fence-agents-zvm package contains a fence agent for z/VM hypervisors
 %endif
 
 %changelog
+* Thu Aug 10 2017 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-66.1
+- fence_compute/fence_scsi: fix issue with some parameters
+  Resolves: rhbz#1479851
+
 * Fri Jun 16 2017 Marek Grac <mgrac@redhat.com> - 4.0.11-66
 - Set SELinux booleans even when SELinux is disabled
   Resolves: rhbz#1457887
