@@ -16,7 +16,7 @@
 Name: fence-agents
 Summary: Fence Agents for Red Hat Cluster
 Version: 4.0.11
-Release: 66%{?alphatag:.%{alphatag}}%{?dist}.1
+Release: 66%{?alphatag:.%{alphatag}}%{?dist}.3
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: http://sourceware.org/cluster/wiki/
@@ -137,6 +137,8 @@ Patch112: bz1426693-1-fence_compute-project_id-to-project_name.patch
 Patch113: bz1426693-2-fence_compute-project_id-to-project_name.patch
 Patch114: bz1459199-fence_vmware_soap-fix-for-selfsigned-certificate.patch
 Patch115: bz1479851-fence_compute-fence_scsi-fix-parameters.patch
+Patch116: bz1497072-fence_compute-fence_evacuate-Instance-HA-OSP12.patch
+Patch117: bz1497241-fence_compute-fence_scsi-fix-parameters.patch
 
 %if 0%{?rhel}
 %global supportedagents apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan mpath kdump rhevm rsa rsb sbd scsi vmware_soap wti
@@ -282,6 +284,8 @@ BuildRequires: autoconf automake libtool
 %patch113 -p1 -b .bz1426693-2
 %patch114 -p1 -b .bz1459199
 %patch115 -p1 -b .bz1479851
+%patch116 -p1 -b .bz1497072
+%patch117 -p1 -b .bz1497241
 
 %build
 ./autogen.sh
@@ -455,7 +459,9 @@ The fence-agents-compute package contains a fence agent for Nova compute nodes.
 %files compute
 %defattr(-,root,root,-)
 %{_sbindir}/fence_compute
+%{_sbindir}/fence_evacuate
 %{_mandir}/man8/fence_compute.8*
+%{_mandir}/man8/fence_evacuate.8*
 
 %package drac5
 License: GPLv2+ and LGPLv2+
@@ -871,6 +877,15 @@ The fence-agents-zvm package contains a fence agent for z/VM hypervisors
 %endif
 
 %changelog
+* Fri Sep 29 2017 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-66.3
+- fence_compute/fence_scsi: fix issue with some parameters
+  (for ABI compatibility)
+  Resolves: rhbz#1497241
+
+* Fri Sep 29 2017 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-66.2
+- fence_compute/fence_evacuate: changes to support Instance HA on OSP12
+  Resolves: rhbz#1497072
+
 * Thu Aug 10 2017 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-66.1
 - fence_compute/fence_scsi: fix issue with some parameters
   Resolves: rhbz#1479851
