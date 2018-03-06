@@ -16,7 +16,7 @@
 Name: fence-agents
 Summary: Fence Agents for Red Hat Cluster
 Version: 4.0.11
-Release: 66%{?alphatag:.%{alphatag}}%{?dist}.3
+Release: 66%{?alphatag:.%{alphatag}}%{?dist}.4
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: http://sourceware.org/cluster/wiki/
@@ -139,6 +139,7 @@ Patch114: bz1459199-fence_vmware_soap-fix-for-selfsigned-certificate.patch
 Patch115: bz1479851-fence_compute-fence_scsi-fix-parameters.patch
 Patch116: bz1497072-fence_compute-fence_evacuate-Instance-HA-OSP12.patch
 Patch117: bz1497241-fence_compute-fence_scsi-fix-parameters.patch
+Patch118: bz1535415-fence_compute-fence_evacuate-add-support-for-keystone-v3-authentication.patch
 
 %if 0%{?rhel}
 %global supportedagents apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan mpath kdump rhevm rsa rsb sbd scsi vmware_soap wti
@@ -286,6 +287,7 @@ BuildRequires: autoconf automake libtool
 %patch115 -p1 -b .bz1479851
 %patch116 -p1 -b .bz1497072
 %patch117 -p1 -b .bz1497241
+%patch118 -p1 -b .bz1535415
 
 %build
 ./autogen.sh
@@ -877,6 +879,10 @@ The fence-agents-zvm package contains a fence agent for z/VM hypervisors
 %endif
 
 %changelog
+* Wed Jan 17 2018 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-66.4
+- fence_compute/fence_evacuate: add support for keystone v3 authentication
+  Resolves: rhbz#1535415
+
 * Fri Sep 29 2017 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-66.3
 - fence_compute/fence_scsi: fix issue with some parameters
   (for ABI compatibility)
