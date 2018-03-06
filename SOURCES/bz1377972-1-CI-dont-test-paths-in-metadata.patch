@@ -1,0 +1,3046 @@
+diff -uNr a/configure.ac b/configure.ac
+--- a/configure.ac	2017-03-03 10:46:36.346404128 +0100
++++ b/configure.ac	2017-03-03 11:18:02.533241361 +0100
+@@ -258,6 +258,7 @@
+ CPPFLAGS="-I\$(top_builddir)/make -I\$(top_srcdir)/make -I. $ENV_CPPFLAGS"
+ LDFLAGS="$ENV_LDFLAGS"
+ 
++AM_EXTRA_RECURSIVE_TARGETS([xml-upload])
+ AC_CONFIG_FILES([Makefile
+ 		 fence/Makefile
+ 		 fence/agents/Makefile
+diff -uNr a/fence/agents/lib/fencing.py.py b/fence/agents/lib/fencing.py.py
+--- a/fence/agents/lib/fencing.py.py	2017-03-03 10:46:36.349404099 +0100
++++ b/fence/agents/lib/fencing.py.py	2017-03-03 11:18:02.534241351 +0100
+@@ -69,6 +69,7 @@
+ 	"delay" : {
+ 		"getopt" : "f:",
+ 		"longopt" : "delay",
++		"type" : "second",
+ 		"help" : "--delay=[seconds]              Wait X seconds before fencing is started",
+ 		"required" : "0",
+ 		"shortdesc" : "Wait X seconds before fencing is started",
+@@ -108,6 +109,7 @@
+ 	"ipport" : {
+ 		"getopt" : "u:",
+ 		"longopt" : "ipport",
++		"type" : "integer",
+ 		"help" : "-u, --ipport=[port]            TCP/UDP port to use",
+ 		"required" : "0",
+ 		"shortdesc" : "TCP/UDP port to use for connection with device",
+@@ -340,6 +342,7 @@
+ 	"login_timeout" : {
+ 		"getopt" : "y:",
+ 		"longopt" : "login-timeout",
++		"type" : "second",
+ 		"help" : "--login-timeout=[seconds]      Wait X seconds for cmd prompt after login",
+ 		"default" : "5",
+ 		"required" : "0",
+@@ -348,6 +351,7 @@
+ 	"shell_timeout" : {
+ 		"getopt" : "Y:",
+ 		"longopt" : "shell-timeout",
++		"type" : "second",
+ 		"help" : "--shell-timeout=[seconds]      Wait X seconds for cmd prompt after issuing command",
+ 		"default" : "3",
+ 		"required" : "0",
+@@ -356,6 +360,7 @@
+ 	"power_timeout" : {
+ 		"getopt" : "g:",
+ 		"longopt" : "power-timeout",
++		"type" : "second",
+ 		"help" : "--power-timeout=[seconds]      Test X seconds for status change after ON/OFF",
+ 		"default" : "20",
+ 		"required" : "0",
+@@ -364,6 +369,7 @@
+ 	"power_wait" : {
+ 		"getopt" : "G:",
+ 		"longopt" : "power-wait",
++		"type" : "second",
+ 		"help" : "--power-wait=[seconds]         Wait X seconds after issuing ON/OFF",
+ 		"default" : "0",
+ 		"required" : "0",
+@@ -379,6 +385,7 @@
+ 	"retry_on" : {
+ 		"getopt" : "F:",
+ 		"longopt" : "retry-on",
++		"type" : "integer",
+ 		"help" : "--retry-on=[attempts]          Count of attempts to retry power on",
+ 		"default" : "1",
+ 		"required" : "0",
+@@ -567,7 +574,8 @@
+ 					print "\t\t\t<option value=\"%s\" />" % (choice)
+ 				print "\t\t</content>"
+ 			elif all_opt[option]["getopt"].count(":") > 0:
+-				print "\t\t<content type=\"string\" "+default+" />"
++				t = all_opt[option].get("type", "string")
++				print("\t\t<content type=\"%s\" " % (t) +default+" />")
+ 			else:
+ 				print "\t\t<content type=\"boolean\" "+default+" />"
+ 
+@@ -859,6 +867,14 @@
+ 							"for %s from the valid values: %s" % \
+ 							("--" + all_opt[opt]["longopt"], str(all_opt[opt]["choices"])))
+ 
++	for failed_opt in _get_opts_with_invalid_types(options):
++		valid_input = False
++		if all_opt[failed_opt]["type"] == "second":
++			fail_usage("Failed: The value you have entered for %s is not a valid time in seconds" % \
++				("--" + all_opt[failed_opt]["longopt"]))
++		else:
++			fail_usage("Failed: The value you have entered for %s is not a valid %s" % \
++				("--" + all_opt[failed_opt]["longopt"], all_opt[failed_opt]["type"]))
+ 	return options
+ 
+ ## Obtain a power status from possibly more than one plug
+@@ -1265,3 +1281,18 @@
+ 		# syslos.syslog can not have 0x00 character inside or exception is thrown
+ 		syslog.syslog(syslog_level, msg.replace("\x00","\n"))
+ 		return
++
++def _get_opts_with_invalid_types(options):
++	options_failed = []
++	device_opt = options["device_opt"]
++
++	for opt in device_opt:
++		if "type" in all_opt[opt]:
++			longopt = "--" + all_opt[opt]["longopt"]
++			if longopt in options:
++				if all_opt[opt]["type"] in ["integer", "second"]:
++					try:
++						number = int(options["--" + all_opt[opt]["longopt"]])
++					except ValueError:
++						options_failed.append(opt)
++	return options_failed
+diff -uNr a/fence/agents/lib/metadata.rng b/fence/agents/lib/metadata.rng
+--- a/fence/agents/lib/metadata.rng	2014-08-06 09:35:08.000000000 +0200
++++ b/fence/agents/lib/metadata.rng	2017-03-03 11:18:02.534241351 +0100
+@@ -29,6 +29,8 @@
+ 						<choice>
+ 							<value>boolean</value>
+ 							<value>string</value>
++							<value>second</value>
++							<value>integer</value>
+ 						</choice>
+ 					</attribute>
+ 					<group>
+diff -uNr a/fence/agents/zvm/fence_zvmip.py b/fence/agents/zvm/fence_zvmip.py
+--- a/fence/agents/zvm/fence_zvmip.py	2017-03-03 10:46:36.279404777 +0100
++++ b/fence/agents/zvm/fence_zvmip.py	2017-03-03 11:18:02.534241351 +0100
+@@ -156,7 +156,7 @@
+ 	atexit.register(atexit_handler)
+ 
+ 	all_opt["ipport"]["default"] = "44444"
+-	all_opt["shell_timeout"]["default"] = "5.0"
++	all_opt["shell_timeout"]["default"] = "5"
+ 	all_opt["missing_as_off"]["default"] = "1"
+ 	options = check_input(device_opt, process_input(device_opt))
+ 
+diff -uNr a/make/agentccheck.mk b/make/agentccheck.mk
+--- a/make/agentccheck.mk	2017-03-03 10:46:36.256405000 +0100
++++ b/make/agentccheck.mk	2017-03-03 11:18:02.534241351 +0100
+@@ -2,6 +2,7 @@
+ DATADIR:=$(abs_top_srcdir)/tests/data/metadata
+ 
+ check: $(TARGET:%=xml-check.%) $(SYMTARGET:%=xml-check.%)
++xml-upload: $(TARGET:%=xml-upload.%) $(SYMTARGET:%=xml-upload.%)
+ 
+ xml-check.%: %
+ 	$(eval INPUT=$(subst xml-check.,,$@))
+diff -uNr a/make/agentpycheck.mk b/make/agentpycheck.mk
+--- a/make/agentpycheck.mk	2017-03-03 10:46:36.257404990 +0100
++++ b/make/agentpycheck.mk	2017-03-03 11:18:02.534241351 +0100
+@@ -1,18 +1,19 @@
+ TEMPFILE:=$(shell mktemp)
+-#DATADIR:=$(abs_top_builddir)/tests/data/metadata
+ DATADIR:=$(abs_top_srcdir)/tests/data/metadata
++AWK_VAL='BEGIN {store=-1} /name=\".*_path\"/ {store=2} {if (store!=0) {print}; store--}'
+ 
+ check: $(TARGET:%=xml-check.%) $(SYMTARGET:%=xml-check.%) $(TARGET:%=delay-check.%)
++xml-upload: $(TARGET:%=xml-upload.%) $(SYMTARGET:%=xml-upload.%)
+ 
+ xml-check.%: %
+ 	$(eval INPUT=$(subst xml-check.,,$@))
+-	PYTHONPATH=$(abs_srcdir)/../lib:$(abs_builddir)/../lib python ./$(INPUT) -o metadata > $(TEMPFILE)
++	PYTHONPATH=$(abs_srcdir)/../lib:$(abs_builddir)/../lib python ./$(INPUT) -o metadata | $(AWK) $(AWK_VAL) > $(TEMPFILE)
+ 	diff $(TEMPFILE) $(DATADIR)/$(INPUT).xml
+ 	rm $(TEMPFILE)
+ 
+ xml-upload.%: %
+ 	$(eval INPUT=$(subst xml-upload.,,$@))
+-	PYTHONPATH=$(abs_srcdir)/../lib:$(abs_builddir)/../lib python ./$(INPUT) -o metadata > $(DATADIR)/$(INPUT).xml
++	PYTHONPATH=$(abs_srcdir)/../lib:$(abs_builddir)/../lib python ./$(INPUT) -o metadata | $(AWK) $(AWK_VAL) > $(DATADIR)/$(INPUT).xml
+ 
+ # If test will fail, rerun fence agents to show problems
+ delay-check.%: %
+diff -uNr a/tests/data/metadata/fence_alom.xml b/tests/data/metadata/fence_alom.xml
+--- a/tests/data/metadata/fence_alom.xml	2017-03-03 10:46:36.297404603 +0100
++++ b/tests/data/metadata/fence_alom.xml	2017-03-03 11:18:37.279904806 +0100
+@@ -5,7 +5,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="22"  />
++		<content type="integer" default="22"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="ipaddr" unique="0" required="0">
+@@ -90,27 +90,27 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="port_as_ip" unique="0" required="0">
+@@ -120,7 +120,7 @@
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_amt.xml b/tests/data/metadata/fence_amt.xml
+--- a/tests/data/metadata/fence_amt.xml	2017-03-03 10:46:36.297404603 +0100
++++ b/tests/data/metadata/fence_amt.xml	2017-03-03 11:18:38.389894055 +0100
+@@ -5,7 +5,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="23"  />
++		<content type="integer" default="23"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="port" unique="0" required="0">
+@@ -84,32 +84,31 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="amttool_path" unique="0" required="0">
+ 		<getopt mixed="--amttool-path=[path]" />
+-		<content type="string" default="/usr/bin/amttool"  />
+ 		<shortdesc lang="en">Path to amttool binary</shortdesc>
+ 	</parameter>
+ 	<parameter name="port_as_ip" unique="0" required="0">
+@@ -119,7 +118,7 @@
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ 	<parameter name="sudo" unique="0" required="0">
+diff -uNr a/tests/data/metadata/fence_apc_snmp.xml b/tests/data/metadata/fence_apc_snmp.xml
+--- a/tests/data/metadata/fence_apc_snmp.xml	2017-03-03 10:46:36.291404661 +0100
++++ b/tests/data/metadata/fence_apc_snmp.xml	2017-03-03 11:18:38.158896292 +0100
+@@ -5,7 +5,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="161"  />
++		<content type="integer" default="161"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="snmp_version" unique="0" required="0">
+@@ -124,32 +124,32 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_apc.xml b/tests/data/metadata/fence_apc.xml
+--- a/tests/data/metadata/fence_apc.xml	2017-03-03 10:46:36.291404661 +0100
++++ b/tests/data/metadata/fence_apc.xml	2017-03-03 11:18:38.806890016 +0100
+@@ -5,7 +5,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="23"  />
++		<content type="integer" default="23"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="ipaddr" unique="0" required="1">
+@@ -100,32 +100,32 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_bladecenter.xml b/tests/data/metadata/fence_bladecenter.xml
+--- a/tests/data/metadata/fence_bladecenter.xml	2017-03-03 10:46:36.291404661 +0100
++++ b/tests/data/metadata/fence_bladecenter.xml	2017-03-03 11:18:38.428893677 +0100
+@@ -5,7 +5,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="23"  />
++		<content type="integer" default="23"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="ipaddr" unique="0" required="1">
+@@ -95,27 +95,27 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="10"  />
++		<content type="second" default="10"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="missing_as_off" unique="0" required="0">
+@@ -125,7 +125,7 @@
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_brocade.xml b/tests/data/metadata/fence_brocade.xml
+--- a/tests/data/metadata/fence_brocade.xml	2017-03-03 10:46:36.292404652 +0100
++++ b/tests/data/metadata/fence_brocade.xml	2017-03-03 11:18:38.582892186 +0100
+@@ -5,7 +5,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="23"  />
++		<content type="integer" default="23"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="ipaddr" unique="0" required="1">
+@@ -95,32 +95,32 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_cisco_mds.xml b/tests/data/metadata/fence_cisco_mds.xml
+--- a/tests/data/metadata/fence_cisco_mds.xml	2017-03-03 10:46:36.292404652 +0100
++++ b/tests/data/metadata/fence_cisco_mds.xml	2017-03-03 11:18:38.844889648 +0100
+@@ -5,7 +5,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="161"  />
++		<content type="integer" default="161"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="snmp_version" unique="0" required="0">
+@@ -124,32 +124,32 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_cisco_ucs.xml b/tests/data/metadata/fence_cisco_ucs.xml
+--- a/tests/data/metadata/fence_cisco_ucs.xml	2017-03-03 10:46:36.321404371 +0100
++++ b/tests/data/metadata/fence_cisco_ucs.xml	2017-03-03 11:18:38.768890384 +0100
+@@ -5,7 +5,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="80"  />
++		<content type="integer" default="80"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="notls" unique="0" required="0">
+@@ -100,22 +100,22 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="missing_as_off" unique="0" required="0">
+@@ -125,12 +125,12 @@
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_compute.xml b/tests/data/metadata/fence_compute.xml
+--- a/tests/data/metadata/fence_compute.xml	2017-03-03 10:46:36.335404235 +0100
++++ b/tests/data/metadata/fence_compute.xml	2017-03-03 11:18:39.219886015 +0100
+@@ -3,6 +3,11 @@
+ <longdesc>Used to tell Nova that compute nodes are down and to reschedule flagged instances</longdesc>
+ <vendor-url></vendor-url>
+ <parameters>
++	<parameter name="region-name" unique="0" required="0">
++		<getopt mixed="--region-name=[region]" />
++		<content type="boolean"  />
++		<shortdesc lang="en">Region Name</shortdesc>
++	</parameter>
+ 	<parameter name="port" unique="0" required="1">
+ 		<getopt mixed="-n, --plug=[id]" />
+ 		<content type="string"  />
+@@ -14,7 +19,7 @@
+ 		<shortdesc lang="en">Script to retrieve password</shortdesc>
+ 	</parameter>
+ 	<parameter name="auth-url" unique="0" required="0">
+-		<getopt mixed="-k, --auth-url=[tenant]" />
++		<getopt mixed="-k, --auth-url=[url]" />
+ 		<content type="string"  />
+ 		<shortdesc lang="en">Keystone Admin Auth URL</shortdesc>
+ 	</parameter>
+@@ -43,6 +48,11 @@
+ 		<content type="string"  />
+ 		<shortdesc lang="en">Login Name</shortdesc>
+ 	</parameter>
++	<parameter name="insecure" unique="0" required="0">
++		<getopt mixed="--insecure" />
++		<content type="boolean" default="False"  />
++		<shortdesc lang="en">Allow Insecure TLS Requests</shortdesc>
++	</parameter>
+ 	<parameter name="domain" unique="0" required="0">
+ 		<getopt mixed="-d, --domain=[string]" />
+ 		<content type="string"  />
+@@ -90,32 +100,32 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="180"  />
++		<content type="second" default="180"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_docker.xml b/tests/data/metadata/fence_docker.xml
+--- a/tests/data/metadata/fence_docker.xml	2017-03-03 10:46:36.292404652 +0100
++++ b/tests/data/metadata/fence_docker.xml	2017-03-03 11:18:37.620901503 +0100
+@@ -5,7 +5,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="80"  />
++		<content type="integer" default="80"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="ssl_secure" unique="0" required="0">
+@@ -98,32 +98,32 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_drac5.xml b/tests/data/metadata/fence_drac5.xml
+--- a/tests/data/metadata/fence_drac5.xml	2017-03-03 10:46:36.292404652 +0100
++++ b/tests/data/metadata/fence_drac5.xml	2017-03-03 11:18:37.317904438 +0100
+@@ -5,7 +5,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="23"  />
++		<content type="integer" default="23"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="ipaddr" unique="0" required="1">
+@@ -104,32 +104,32 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_drac.xml b/tests/data/metadata/fence_drac.xml
+--- a/tests/data/metadata/fence_drac.xml	2017-03-03 10:46:36.298404593 +0100
++++ b/tests/data/metadata/fence_drac.xml	2017-03-03 11:18:38.234895556 +0100
+@@ -5,7 +5,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="23"  />
++		<content type="integer" default="23"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="port" unique="0" required="0">
+@@ -75,27 +75,27 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="port_as_ip" unique="0" required="0">
+@@ -105,7 +105,7 @@
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_dummy.xml b/tests/data/metadata/fence_dummy.xml
+--- a/tests/data/metadata/fence_dummy.xml	2017-03-03 10:46:36.298404593 +0100
++++ b/tests/data/metadata/fence_dummy.xml	2017-03-03 11:18:37.433903315 +0100
+@@ -45,32 +45,32 @@
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_eaton_snmp.xml b/tests/data/metadata/fence_eaton_snmp.xml
+--- a/tests/data/metadata/fence_eaton_snmp.xml	2017-03-03 10:46:36.292404652 +0100
++++ b/tests/data/metadata/fence_eaton_snmp.xml	2017-03-03 11:18:38.541892583 +0100
+@@ -5,7 +5,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="161"  />
++		<content type="integer" default="161"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="snmp_version" unique="0" required="0">
+@@ -124,32 +124,32 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="2"  />
++		<content type="second" default="2"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_emerson.xml b/tests/data/metadata/fence_emerson.xml
+--- a/tests/data/metadata/fence_emerson.xml	2017-03-03 10:46:36.292404652 +0100
++++ b/tests/data/metadata/fence_emerson.xml	2017-03-03 11:18:38.120896660 +0100
+@@ -5,7 +5,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="161"  />
++		<content type="integer" default="161"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="snmp_version" unique="0" required="0">
+@@ -124,32 +124,32 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_eps.xml b/tests/data/metadata/fence_eps.xml
+--- a/tests/data/metadata/fence_eps.xml	2017-03-03 10:46:36.292404652 +0100
++++ b/tests/data/metadata/fence_eps.xml	2017-03-03 11:18:37.477902888 +0100
+@@ -7,7 +7,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="23"  />
++		<content type="integer" default="23"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="port" unique="0" required="1">
+@@ -82,32 +82,32 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_hds_cb.xml b/tests/data/metadata/fence_hds_cb.xml
+--- a/tests/data/metadata/fence_hds_cb.xml	2017-03-03 10:46:36.292404652 +0100
++++ b/tests/data/metadata/fence_hds_cb.xml	2017-03-03 11:18:38.196895924 +0100
+@@ -5,7 +5,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="23"  />
++		<content type="integer" default="23"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="ipaddr" unique="0" required="1">
+@@ -95,27 +95,27 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="missing_as_off" unique="0" required="0">
+@@ -125,7 +125,7 @@
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_hpblade.xml b/tests/data/metadata/fence_hpblade.xml
+--- a/tests/data/metadata/fence_hpblade.xml	2017-03-03 10:46:36.292404652 +0100
++++ b/tests/data/metadata/fence_hpblade.xml	2017-03-03 11:18:37.961898200 +0100
+@@ -5,7 +5,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="23"  />
++		<content type="integer" default="23"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="ipaddr" unique="0" required="1">
+@@ -95,27 +95,27 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="10"  />
++		<content type="second" default="10"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="missing_as_off" unique="0" required="0">
+@@ -125,7 +125,7 @@
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_ibmblade.xml b/tests/data/metadata/fence_ibmblade.xml
+--- a/tests/data/metadata/fence_ibmblade.xml	2017-03-03 10:46:36.292404652 +0100
++++ b/tests/data/metadata/fence_ibmblade.xml	2017-03-03 11:18:38.920888912 +0100
+@@ -5,7 +5,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="161"  />
++		<content type="integer" default="161"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="snmp_version" unique="0" required="0">
+@@ -124,32 +124,32 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_idrac.xml b/tests/data/metadata/fence_idrac.xml
+--- a/tests/data/metadata/fence_idrac.xml	2017-03-03 10:46:36.349404099 +0100
++++ b/tests/data/metadata/fence_idrac.xml	2017-03-03 11:18:37.924898559 +0100
+@@ -9,7 +9,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="623"  />
++		<content type="integer" default="623"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="port" unique="0" required="0">
+@@ -121,32 +121,31 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="2"  />
++		<content type="second" default="2"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="ipmitool_path" unique="0" required="0">
+ 		<getopt mixed="--ipmitool-path=[path]" />
+-		<content type="string" default="/usr/bin/ipmitool"  />
+ 		<shortdesc lang="en">Path to ipmitool binary</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="port_as_ip" unique="0" required="0">
+@@ -156,7 +155,7 @@
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ 	<parameter name="sudo" unique="0" required="0">
+diff -uNr a/tests/data/metadata/fence_ifmib.xml b/tests/data/metadata/fence_ifmib.xml
+--- a/tests/data/metadata/fence_ifmib.xml	2017-03-03 10:46:36.293404642 +0100
++++ b/tests/data/metadata/fence_ifmib.xml	2017-03-03 11:18:37.744900302 +0100
+@@ -7,7 +7,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="161"  />
++		<content type="integer" default="161"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="snmp_version" unique="0" required="0">
+@@ -126,32 +126,32 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_ilo2.xml b/tests/data/metadata/fence_ilo2.xml
+--- a/tests/data/metadata/fence_ilo2.xml	2017-03-03 10:46:36.298404593 +0100
++++ b/tests/data/metadata/fence_ilo2.xml	2017-03-03 11:18:38.082897028 +0100
+@@ -6,7 +6,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="443"  />
++		<content type="integer" default="443"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="notls" unique="0" required="0">
+@@ -101,27 +101,27 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="10"  />
++		<content type="second" default="10"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="port_as_ip" unique="0" required="0">
+@@ -131,7 +131,7 @@
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="3"  />
++		<content type="integer" default="3"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_ilo3_ssh.xml b/tests/data/metadata/fence_ilo3_ssh.xml
+--- a/tests/data/metadata/fence_ilo3_ssh.xml	2017-03-03 10:46:36.298404593 +0100
++++ b/tests/data/metadata/fence_ilo3_ssh.xml	2017-03-03 11:18:37.547902210 +0100
+@@ -7,7 +7,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="23"  />
++		<content type="integer" default="23"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="ipaddr" unique="0" required="0">
+@@ -100,27 +100,27 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="port_as_ip" unique="0" required="0">
+@@ -130,7 +130,7 @@
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_ilo3.xml b/tests/data/metadata/fence_ilo3.xml
+--- a/tests/data/metadata/fence_ilo3.xml	2017-03-03 10:46:36.349404099 +0100
++++ b/tests/data/metadata/fence_ilo3.xml	2017-03-03 11:18:37.819899576 +0100
+@@ -9,7 +9,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="623"  />
++		<content type="integer" default="623"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="port" unique="0" required="0">
+@@ -121,32 +121,31 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="4"  />
++		<content type="second" default="4"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="ipmitool_path" unique="0" required="0">
+ 		<getopt mixed="--ipmitool-path=[path]" />
+-		<content type="string" default="/usr/bin/ipmitool"  />
+ 		<shortdesc lang="en">Path to ipmitool binary</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="port_as_ip" unique="0" required="0">
+@@ -156,7 +155,7 @@
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ 	<parameter name="sudo" unique="0" required="0">
+diff -uNr a/tests/data/metadata/fence_ilo4_ssh.xml b/tests/data/metadata/fence_ilo4_ssh.xml
+--- a/tests/data/metadata/fence_ilo4_ssh.xml	2017-03-03 10:46:36.298404593 +0100
++++ b/tests/data/metadata/fence_ilo4_ssh.xml	2017-03-03 11:18:37.580901891 +0100
+@@ -7,7 +7,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="23"  />
++		<content type="integer" default="23"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="ipaddr" unique="0" required="0">
+@@ -100,27 +100,27 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="port_as_ip" unique="0" required="0">
+@@ -130,7 +130,7 @@
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_ilo4.xml b/tests/data/metadata/fence_ilo4.xml
+--- a/tests/data/metadata/fence_ilo4.xml	2017-03-03 10:46:36.350404090 +0100
++++ b/tests/data/metadata/fence_ilo4.xml	2017-03-03 11:18:37.854899237 +0100
+@@ -9,7 +9,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="623"  />
++		<content type="integer" default="623"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="port" unique="0" required="0">
+@@ -121,32 +121,31 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="2"  />
++		<content type="second" default="2"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="ipmitool_path" unique="0" required="0">
+ 		<getopt mixed="--ipmitool-path=[path]" />
+-		<content type="string" default="/usr/bin/ipmitool"  />
+ 		<shortdesc lang="en">Path to ipmitool binary</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="port_as_ip" unique="0" required="0">
+@@ -156,7 +155,7 @@
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ 	<parameter name="sudo" unique="0" required="0">
+diff -uNr a/tests/data/metadata/fence_ilo_moonshot.xml b/tests/data/metadata/fence_ilo_moonshot.xml
+--- a/tests/data/metadata/fence_ilo_moonshot.xml	2017-03-03 10:46:36.293404642 +0100
++++ b/tests/data/metadata/fence_ilo_moonshot.xml	2017-03-03 11:18:38.272895188 +0100
+@@ -5,7 +5,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="22"  />
++		<content type="integer" default="22"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="ipaddr" unique="0" required="1">
+@@ -95,32 +95,32 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_ilo_mp.xml b/tests/data/metadata/fence_ilo_mp.xml
+--- a/tests/data/metadata/fence_ilo_mp.xml	2017-03-03 10:46:36.298404593 +0100
++++ b/tests/data/metadata/fence_ilo_mp.xml	2017-03-03 11:18:38.619891827 +0100
+@@ -5,7 +5,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="23"  />
++		<content type="integer" default="23"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="ipaddr" unique="0" required="0">
+@@ -90,27 +90,27 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="port_as_ip" unique="0" required="0">
+@@ -120,7 +120,7 @@
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_ilo_ssh.xml b/tests/data/metadata/fence_ilo_ssh.xml
+--- a/tests/data/metadata/fence_ilo_ssh.xml	2017-03-03 10:46:36.298404593 +0100
++++ b/tests/data/metadata/fence_ilo_ssh.xml	2017-03-03 11:18:37.515902520 +0100
+@@ -7,7 +7,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="23"  />
++		<content type="integer" default="23"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="ipaddr" unique="0" required="0">
+@@ -100,27 +100,27 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="port_as_ip" unique="0" required="0">
+@@ -130,7 +130,7 @@
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_ilo.xml b/tests/data/metadata/fence_ilo.xml
+--- a/tests/data/metadata/fence_ilo.xml	2017-03-03 10:46:36.298404593 +0100
++++ b/tests/data/metadata/fence_ilo.xml	2017-03-03 11:18:38.043897406 +0100
+@@ -6,7 +6,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="443"  />
++		<content type="integer" default="443"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="notls" unique="0" required="0">
+@@ -101,27 +101,27 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="10"  />
++		<content type="second" default="10"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="port_as_ip" unique="0" required="0">
+@@ -131,7 +131,7 @@
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="3"  />
++		<content type="integer" default="3"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_imm.xml b/tests/data/metadata/fence_imm.xml
+--- a/tests/data/metadata/fence_imm.xml	2017-03-03 10:46:36.350404090 +0100
++++ b/tests/data/metadata/fence_imm.xml	2017-03-03 11:18:37.889898898 +0100
+@@ -9,7 +9,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="623"  />
++		<content type="integer" default="623"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="port" unique="0" required="0">
+@@ -121,32 +121,31 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="2"  />
++		<content type="second" default="2"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="ipmitool_path" unique="0" required="0">
+ 		<getopt mixed="--ipmitool-path=[path]" />
+-		<content type="string" default="/usr/bin/ipmitool"  />
+ 		<shortdesc lang="en">Path to ipmitool binary</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="port_as_ip" unique="0" required="0">
+@@ -156,7 +155,7 @@
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ 	<parameter name="sudo" unique="0" required="0">
+diff -uNr a/tests/data/metadata/fence_intelmodular.xml b/tests/data/metadata/fence_intelmodular.xml
+--- a/tests/data/metadata/fence_intelmodular.xml	2017-03-03 10:46:36.293404642 +0100
++++ b/tests/data/metadata/fence_intelmodular.xml	2017-03-03 11:18:38.655891478 +0100
+@@ -7,7 +7,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="161"  />
++		<content type="integer" default="161"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="snmp_version" unique="0" required="0">
+@@ -126,32 +126,32 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_ipdu.xml b/tests/data/metadata/fence_ipdu.xml
+--- a/tests/data/metadata/fence_ipdu.xml	2017-03-03 10:46:36.293404642 +0100
++++ b/tests/data/metadata/fence_ipdu.xml	2017-03-03 11:18:38.956888563 +0100
+@@ -5,7 +5,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="161"  />
++		<content type="integer" default="161"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="snmp_version" unique="0" required="0">
+@@ -124,32 +124,32 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_ipmilan.xml b/tests/data/metadata/fence_ipmilan.xml
+--- a/tests/data/metadata/fence_ipmilan.xml	2017-03-03 10:46:36.350404090 +0100
++++ b/tests/data/metadata/fence_ipmilan.xml	2017-03-03 11:18:37.784899915 +0100
+@@ -9,7 +9,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="623"  />
++		<content type="integer" default="623"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="port" unique="0" required="0">
+@@ -121,32 +121,31 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="2"  />
++		<content type="second" default="2"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="ipmitool_path" unique="0" required="0">
+ 		<getopt mixed="--ipmitool-path=[path]" />
+-		<content type="string" default="/usr/bin/ipmitool"  />
+ 		<shortdesc lang="en">Path to ipmitool binary</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="port_as_ip" unique="0" required="0">
+@@ -156,7 +155,7 @@
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ 	<parameter name="sudo" unique="0" required="0">
+diff -uNr a/tests/data/metadata/fence_ldom.xml b/tests/data/metadata/fence_ldom.xml
+--- a/tests/data/metadata/fence_ldom.xml	2017-03-03 10:46:36.294404632 +0100
++++ b/tests/data/metadata/fence_ldom.xml	2017-03-03 11:18:39.153886655 +0100
+@@ -7,7 +7,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="22"  />
++		<content type="integer" default="22"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="ipaddr" unique="0" required="1">
+@@ -97,32 +97,32 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_lpar.xml b/tests/data/metadata/fence_lpar.xml
+--- a/tests/data/metadata/fence_lpar.xml	2017-03-03 10:46:36.351404080 +0100
++++ b/tests/data/metadata/fence_lpar.xml	2017-03-03 11:18:38.350894433 +0100
+@@ -5,7 +5,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="22"  />
++		<content type="integer" default="22"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="managed" unique="0" required="0">
+@@ -109,32 +109,32 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="15"  />
++		<content type="second" default="15"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_mpath.xml b/tests/data/metadata/fence_mpath.xml
+--- a/tests/data/metadata/fence_mpath.xml	2017-03-03 10:46:36.332404264 +0100
++++ b/tests/data/metadata/fence_mpath.xml	2017-03-03 11:18:38.994888195 +0100
+@@ -4,20 +4,20 @@
+ The fence_mpath agent works by having a unique key for each node that has to be set in /etc/multipath.conf. Once registered, a single node will become the reservation holder by creating a "write exclusive, registrants only" reservation on the device(s). The result is that only registered nodes may write to the device(s). When a node failure occurs, the fence_mpath agent will remove the key belonging to the failed node from the device(s). The failed node will no longer be able to write to the device(s). A manual reboot is required.</longdesc>
+ <vendor-url>https://www.sourceware.org/dm/</vendor-url>
+ <parameters>
+-	<parameter name="devices" unique="0" required="0">
+-		<getopt mixed="-d, --devices=[devices]" />
+-		<content type="string"  />
+-		<shortdesc lang="en">List of devices to use for current operation. Devices can be comma-separated list of device-mapper multipath devices (eg. /dev/mapper/3600508b400105df70000e00000ac0000 or /dev/mapper/mpath1). Each device must support SCSI-3 persistent reservations.</shortdesc>
++	<parameter name="action" unique="0" required="1">
++		<getopt mixed="-o, --action=[action]" />
++		<content type="string" default="off"  />
++		<shortdesc lang="en">Fencing Action</shortdesc>
+ 	</parameter>
+ 	<parameter name="key" unique="0" required="1">
+ 		<getopt mixed="-k, --key=[key]" />
+ 		<content type="string"  />
+ 		<shortdesc lang="en">Key to use for the current operation. This key should be unique to a node and have to be written in /etc/multipath.conf. For the "on" action, the key specifies the key use to register the local node. For the "off" action, this key specifies the key to be removed from the device(s).</shortdesc>
+ 	</parameter>
+-	<parameter name="action" unique="0" required="1">
+-		<getopt mixed="-o, --action=[action]" />
+-		<content type="string" default="off"  />
+-		<shortdesc lang="en">Fencing Action</shortdesc>
++	<parameter name="devices" unique="0" required="0">
++		<getopt mixed="-d, --devices=[devices]" />
++		<content type="string"  />
++		<shortdesc lang="en">List of devices to use for current operation. Devices can be comma-separated list of device-mapper multipath devices (eg. /dev/mapper/3600508b400105df70000e00000ac0000 or /dev/mapper/mpath1). Each device must support SCSI-3 persistent reservations.</shortdesc>
+ 	</parameter>
+ 	<parameter name="verbose" unique="0" required="0">
+ 		<getopt mixed="-v, --verbose" />
+@@ -39,44 +39,42 @@
+ 		<content type="boolean"  />
+ 		<shortdesc lang="en">Display help and exit</shortdesc>
+ 	</parameter>
+-	<parameter name="delay" unique="0" required="0">
+-		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
+-		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+-	</parameter>
+-	<parameter name="shell_timeout" unique="0" required="0">
+-		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
+-		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+-	</parameter>
+-	<parameter name="store_path" unique="0" required="0">
+-		<getopt mixed="--store-path=[path]" />
+-		<content type="string" default="/var/run/cluster"  />
+-		<shortdesc lang="en">Path to directory where fence agent can store information</shortdesc>
+-	</parameter>
+-	<parameter name="power_timeout" unique="0" required="0">
+-		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
+-		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+-	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
++	<parameter name="power_timeout" unique="0" required="0">
++		<getopt mixed="--power-timeout=[seconds]" />
++		<content type="second" default="20"  />
++		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
++	</parameter>
++	<parameter name="delay" unique="0" required="0">
++		<getopt mixed="--delay=[seconds]" />
++		<content type="second" default="0"  />
++		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
++	</parameter>
+ 	<parameter name="mpathpersist_path" unique="0" required="0">
+ 		<getopt mixed="--mpathpersist-path=[path]" />
+-		<content type="string" default="/usr/sbin/mpathpersist"  />
+ 		<shortdesc lang="en">Path to mpathpersist binary</shortdesc>
+ 	</parameter>
++	<parameter name="shell_timeout" unique="0" required="0">
++		<getopt mixed="--shell-timeout=[seconds]" />
++		<content type="second" default="3"  />
++		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
++	</parameter>
++	<parameter name="store_path" unique="0" required="0">
++		<getopt mixed="--store-path=[path]" />
++		<shortdesc lang="en">Path to directory where fence agent can store information</shortdesc>
++	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ 	<parameter name="sudo" unique="0" required="0">
+diff -uNr a/tests/data/metadata/fence_netio.xml b/tests/data/metadata/fence_netio.xml
+--- a/tests/data/metadata/fence_netio.xml	2017-03-03 10:46:36.294404632 +0100
++++ b/tests/data/metadata/fence_netio.xml	2017-03-03 11:18:38.466893309 +0100
+@@ -5,7 +5,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="1234"  />
++		<content type="integer" default="1234"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="inet6_only" unique="0" required="0">
+@@ -75,32 +75,32 @@
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_ovh.xml b/tests/data/metadata/fence_ovh.xml
+--- a/tests/data/metadata/fence_ovh.xml	2017-03-03 10:46:36.294404632 +0100
++++ b/tests/data/metadata/fence_ovh.xml	2017-03-03 11:18:37.202905552 +0100
+@@ -60,32 +60,32 @@
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_pve.xml b/tests/data/metadata/fence_pve.xml
+--- a/tests/data/metadata/fence_pve.xml	2017-03-03 10:46:36.294404632 +0100
++++ b/tests/data/metadata/fence_pve.xml	2017-03-03 11:18:39.114887033 +0100
+@@ -5,7 +5,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="8006"  />
++		<content type="integer" default="8006"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="port" unique="0" required="1">
+@@ -80,32 +80,32 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_raritan.xml b/tests/data/metadata/fence_raritan.xml
+--- a/tests/data/metadata/fence_raritan.xml	2017-03-03 10:46:36.294404632 +0100
++++ b/tests/data/metadata/fence_raritan.xml	2017-03-03 11:18:38.728890771 +0100
+@@ -5,7 +5,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="23"  />
++		<content type="integer" default="23"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="inet6_only" unique="0" required="0">
+@@ -75,32 +75,32 @@
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_rhevm.xml b/tests/data/metadata/fence_rhevm.xml
+--- a/tests/data/metadata/fence_rhevm.xml	2017-03-03 10:46:36.343404157 +0100
++++ b/tests/data/metadata/fence_rhevm.xml	2017-03-03 11:18:38.882889280 +0100
+@@ -5,7 +5,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="80"  />
++		<content type="integer" default="80"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="notls" unique="0" required="0">
+@@ -75,7 +75,6 @@
+ 	</parameter>
+ 	<parameter name="api_path" unique="0" required="0">
+ 		<getopt mixed="--api-path=[path]" />
+-		<content type="string" default="/ovirt-engine/api"  />
+ 		<shortdesc lang="en">The path of the API URL</shortdesc>
+ 	</parameter>
+ 	<parameter name="verbose" unique="0" required="0">
+@@ -105,32 +104,32 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="1"  />
++		<content type="second" default="1"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_rsa.xml b/tests/data/metadata/fence_rsa.xml
+--- a/tests/data/metadata/fence_rsa.xml	2017-03-03 10:46:36.299404584 +0100
++++ b/tests/data/metadata/fence_rsa.xml	2017-03-03 11:18:38.692891120 +0100
+@@ -5,7 +5,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="23"  />
++		<content type="integer" default="23"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="ipaddr" unique="0" required="0">
+@@ -90,27 +90,27 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="10"  />
++		<content type="second" default="10"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="port_as_ip" unique="0" required="0">
+@@ -120,7 +120,7 @@
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_rsb.xml b/tests/data/metadata/fence_rsb.xml
+--- a/tests/data/metadata/fence_rsb.xml	2017-03-03 10:46:36.299404584 +0100
++++ b/tests/data/metadata/fence_rsb.xml	2017-03-03 11:18:39.069887468 +0100
+@@ -5,7 +5,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="3172"  />
++		<content type="integer" default="3172"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="ipaddr" unique="0" required="0">
+@@ -90,27 +90,27 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="port_as_ip" unique="0" required="0">
+@@ -120,7 +120,7 @@
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_sanbox2.xml b/tests/data/metadata/fence_sanbox2.xml
+--- a/tests/data/metadata/fence_sanbox2.xml	2017-03-03 10:46:36.294404632 +0100
++++ b/tests/data/metadata/fence_sanbox2.xml	2017-03-03 11:18:39.032887827 +0100
+@@ -5,7 +5,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="23"  />
++		<content type="integer" default="23"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="port" unique="0" required="1">
+@@ -80,32 +80,32 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_sbd.xml b/tests/data/metadata/fence_sbd.xml
+--- a/tests/data/metadata/fence_sbd.xml	2017-03-03 10:46:36.346404128 +0100
++++ b/tests/data/metadata/fence_sbd.xml	2017-03-03 11:18:38.504892941 +0100
+@@ -3,11 +3,6 @@
+ <longdesc>fence_sbd is I/O Fencing agent which can be used in environments where sbd can be used (shared storage).</longdesc>
+ <vendor-url></vendor-url>
+ <parameters>
+-	<parameter name="action" unique="0" required="1">
+-		<getopt mixed="-o, --action=[action]" />
+-		<content type="string" default="reboot"  />
+-		<shortdesc lang="en">Fencing action</shortdesc>
+-	</parameter>
+ 	<parameter name="devices" unique="0" required="1">
+ 		<getopt mixed="--devices=[device_a,device_b]" />
+ 		<content type="string"  />
+@@ -19,12 +14,17 @@
+ 			<option value="onoff" />
+ 			<option value="cycle" />
+ 		</content>
+-		<shortdesc lang="en">Method to fence</shortdesc>
++		<shortdesc lang="en">Method to fence (onoff|cycle)</shortdesc>
++	</parameter>
++	<parameter name="action" unique="0" required="1">
++		<getopt mixed="-o, --action=[action]" />
++		<content type="string" default="reboot"  />
++		<shortdesc lang="en">Fencing Action</shortdesc>
+ 	</parameter>
+ 	<parameter name="port" unique="0" required="1">
+ 		<getopt mixed="-n, --plug=[id]" />
+ 		<content type="string"  />
+-		<shortdesc lang="en">Physical plug number on device, UUID or identification of machine</shortdesc>
++		<shortdesc lang="en">Physical plug number, name of virtual machine or UUID</shortdesc>
+ 	</parameter>
+ 	<parameter name="verbose" unique="0" required="0">
+ 		<getopt mixed="-v, --verbose" />
+@@ -49,41 +49,40 @@
+ 	<parameter name="separator" unique="0" required="0">
+ 		<getopt mixed="-C, --separator=[char]" />
+ 		<content type="string" default=","  />
+-		<shortdesc lang="en">Separator for CSV created by 'list' operation</shortdesc>
++		<shortdesc lang="en">Separator for CSV created by operation list</shortdesc>
+ 	</parameter>
+-	<parameter name="delay" unique="0" required="0">
+-		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
+-		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
++	<parameter name="shell_timeout" unique="0" required="0">
++		<getopt mixed="--shell-timeout=[seconds]" />
++		<content type="second" default="3"  />
++		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+-	<parameter name="login_timeout" unique="0" required="0">
+-		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
+-		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
++	<parameter name="power_wait" unique="0" required="0">
++		<getopt mixed="--power-wait=[seconds]" />
++		<content type="second" default="0"  />
++		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+-	<parameter name="power_wait" unique="0" required="0">
+-		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="0"  />
+-		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
++	<parameter name="delay" unique="0" required="0">
++		<getopt mixed="--delay=[seconds]" />
++		<content type="second" default="0"  />
++		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="sbd_path" unique="0" required="0">
+ 		<getopt mixed="--sbd-path=[path]" />
+-		<content type="string" default="/usr/sbin/sbd"  />
+ 		<shortdesc lang="en">Path to SBD binary</shortdesc>
+ 	</parameter>
+-	<parameter name="shell_timeout" unique="0" required="0">
+-		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
+-		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
++	<parameter name="login_timeout" unique="0" required="0">
++		<getopt mixed="--login-timeout=[seconds]" />
++		<content type="second" default="5"  />
++		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+@@ -96,6 +95,5 @@
+ 	<action name="list-status" />
+ 	<action name="monitor" />
+ 	<action name="metadata" />
+-	<action name="validate-all" />
+ </actions>
+ </resource-agent>
+diff -uNr a/tests/data/metadata/fence_scsi.xml b/tests/data/metadata/fence_scsi.xml
+--- a/tests/data/metadata/fence_scsi.xml	2017-03-03 10:46:36.332404264 +0100
++++ b/tests/data/metadata/fence_scsi.xml	2017-03-03 11:18:37.660901116 +0100
+@@ -56,52 +56,48 @@
+ 	</parameter>
+ 	<parameter name="vgs_path" unique="0" required="0">
+ 		<getopt mixed="--vgs-path=[path]" />
+-		<content type="string" default="/usr/sbin/vgs"  />
+ 		<shortdesc lang="en">Path to vgs binary</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="sg_persist_path" unique="0" required="0">
+ 		<getopt mixed="--sg_persist-path=[path]" />
+-		<content type="string" default="/usr/bin/sg_persist"  />
+ 		<shortdesc lang="en">Path to sg_persist binary</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="sg_turs_path" unique="0" required="0">
+ 		<getopt mixed="--sg_turs-path=[path]" />
+-		<content type="string" default="/usr/bin/sg_turs"  />
+ 		<shortdesc lang="en">Path to sg_turs binary</shortdesc>
+ 	</parameter>
+ 	<parameter name="corosync-cmap_path" unique="0" required="0">
+ 		<getopt mixed="--corosync-cmap-path=[path]" />
+-		<content type="string" default="/usr/sbin/corosync-cmapctl"  />
+ 		<shortdesc lang="en">Path to corosync-cmapctl binary</shortdesc>
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_virsh.xml b/tests/data/metadata/fence_virsh.xml
+--- a/tests/data/metadata/fence_virsh.xml	2017-03-03 10:46:36.323404351 +0100
++++ b/tests/data/metadata/fence_virsh.xml	2017-03-03 11:18:37.242905165 +0100
+@@ -7,7 +7,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="22"  />
++		<content type="integer" default="22"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="ipaddr" unique="0" required="1">
+@@ -97,37 +97,37 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+-	<parameter name="missing_as_off" unique="0" required="0">
+-		<getopt mixed="--missing-as-off" />
+-		<content type="boolean"  />
+-		<shortdesc lang="en">Missing port returns OFF instead of failure</shortdesc>
+-	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
++	<parameter name="missing_as_off" unique="0" required="0">
++		<getopt mixed="--missing-as-off" />
++		<content type="boolean"  />
++		<shortdesc lang="en">Missing port returns OFF instead of failure</shortdesc>
++	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ 	<parameter name="sudo" unique="0" required="0">
+diff -uNr a/tests/data/metadata/fence_vmware_soap.xml b/tests/data/metadata/fence_vmware_soap.xml
+--- a/tests/data/metadata/fence_vmware_soap.xml	2017-03-03 10:46:36.294404632 +0100
++++ b/tests/data/metadata/fence_vmware_soap.xml	2017-03-03 11:18:37.390903731 +0100
+@@ -7,7 +7,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="80"  />
++		<content type="integer" default="80"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="notls" unique="0" required="0">
+@@ -97,32 +97,32 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_wti.xml b/tests/data/metadata/fence_wti.xml
+--- a/tests/data/metadata/fence_wti.xml	2017-03-03 10:46:36.294404632 +0100
++++ b/tests/data/metadata/fence_wti.xml	2017-03-03 11:18:38.312894801 +0100
+@@ -5,7 +5,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="23"  />
++		<content type="integer" default="23"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="ipaddr" unique="0" required="1">
+@@ -95,32 +95,32 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_xenapi.xml b/tests/data/metadata/fence_xenapi.xml
+--- a/tests/data/metadata/fence_xenapi.xml	2017-03-03 10:46:36.294404632 +0100
++++ b/tests/data/metadata/fence_xenapi.xml	2017-03-03 11:18:37.706900670 +0100
+@@ -60,32 +60,32 @@
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="3"  />
++		<content type="second" default="3"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>
+diff -uNr a/tests/data/metadata/fence_zvmip.xml b/tests/data/metadata/fence_zvmip.xml
+--- a/tests/data/metadata/fence_zvmip.xml	2017-03-03 10:46:36.295404622 +0100
++++ b/tests/data/metadata/fence_zvmip.xml	2017-03-03 11:18:38.000897823 +0100
+@@ -19,7 +19,7 @@
+ <parameters>
+ 	<parameter name="ipport" unique="0" required="0">
+ 		<getopt mixed="-u, --ipport=[port]" />
+-		<content type="string" default="44444"  />
++		<content type="integer" default="44444"  />
+ 		<shortdesc lang="en">TCP/UDP port to use for connection with device</shortdesc>
+ 	</parameter>
+ 	<parameter name="port" unique="0" required="1">
+@@ -97,27 +97,27 @@
+ 	</parameter>
+ 	<parameter name="power_wait" unique="0" required="0">
+ 		<getopt mixed="--power-wait=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds after issuing ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="login_timeout" unique="0" required="0">
+ 		<getopt mixed="--login-timeout=[seconds]" />
+-		<content type="string" default="5"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after login</shortdesc>
+ 	</parameter>
+ 	<parameter name="power_timeout" unique="0" required="0">
+ 		<getopt mixed="--power-timeout=[seconds]" />
+-		<content type="string" default="20"  />
++		<content type="second" default="20"  />
+ 		<shortdesc lang="en">Test X seconds for status change after ON/OFF</shortdesc>
+ 	</parameter>
+ 	<parameter name="delay" unique="0" required="0">
+ 		<getopt mixed="--delay=[seconds]" />
+-		<content type="string" default="0"  />
++		<content type="second" default="0"  />
+ 		<shortdesc lang="en">Wait X seconds before fencing is started</shortdesc>
+ 	</parameter>
+ 	<parameter name="shell_timeout" unique="0" required="0">
+ 		<getopt mixed="--shell-timeout=[seconds]" />
+-		<content type="string" default="5.0"  />
++		<content type="second" default="5"  />
+ 		<shortdesc lang="en">Wait X seconds for cmd prompt after issuing command</shortdesc>
+ 	</parameter>
+ 	<parameter name="missing_as_off" unique="0" required="0">
+@@ -127,7 +127,7 @@
+ 	</parameter>
+ 	<parameter name="retry_on" unique="0" required="0">
+ 		<getopt mixed="--retry-on=[attempts]" />
+-		<content type="string" default="1"  />
++		<content type="integer" default="1"  />
+ 		<shortdesc lang="en">Count of attempts to retry power on</shortdesc>
+ 	</parameter>
+ </parameters>

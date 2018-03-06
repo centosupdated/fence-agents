@@ -1,0 +1,36 @@
+From 8270ec5d2d2526ff32ef0836ba8dca707ffa4d41 Mon Sep 17 00:00:00 2001
+From: Marek 'marx' Grac <mgrac@redhat.com>
+Date: Thu, 16 Oct 2014 14:13:24 +0200
+Subject: [PATCH 2/5] [build] Fix paths in process of building releases
+
+---
+ make/agentccheck.mk  | 2 +-
+ make/agentpycheck.mk | 3 ++-
+ 2 files changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/make/agentccheck.mk b/make/agentccheck.mk
+index 3ef97f9..46e2055 100644
+--- a/make/agentccheck.mk
++++ b/make/agentccheck.mk
+@@ -1,5 +1,5 @@
+ TEMPFILE:=$(shell mktemp)
+-DATADIR:=$(abs_top_builddir)/../tests/data/metadata
++DATADIR:=$(abs_top_srcdir)/tests/data/metadata
+ 
+ check: $(TARGET:%=xml-check.%) $(SYMTARGET:%=xml-check.%)
+ 
+diff --git a/make/agentpycheck.mk b/make/agentpycheck.mk
+index ae4e477..63cb9da 100644
+--- a/make/agentpycheck.mk
++++ b/make/agentpycheck.mk
+@@ -1,5 +1,6 @@
+ TEMPFILE:=$(shell mktemp)
+-DATADIR:=$(abs_top_builddir)/../tests/data/metadata
++#DATADIR:=$(abs_top_builddir)/tests/data/metadata
++DATADIR:=$(abs_top_srcdir)/tests/data/metadata
+ 
+ check: $(TARGET:%=xml-check.%) $(SYMTARGET:%=xml-check.%) $(TARGET:%=delay-check.%)
+ 
+-- 
+1.9.3
+
