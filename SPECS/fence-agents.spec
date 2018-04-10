@@ -16,10 +16,10 @@
 Name: fence-agents
 Summary: Fence Agents for Red Hat Cluster
 Version: 4.0.11
-Release: 66%{?alphatag:.%{alphatag}}%{?dist}.4
+Release: 86%{?alphatag:.%{alphatag}}%{?dist}
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
-URL: http://sourceware.org/cluster/wiki/
+URL: https://github.com/ClusterLabs/fence-agents
 Source0: https://fedorahosted.org/releases/f/e/fence-agents/%{name}-%{version}.tar.xz
 Patch0: bz1072564-1-add_ssl_secure_and_ssl_insecure.patch
 Patch1: bz1072564-2-add_ssl_secure_and_ssl_insecure.patch
@@ -108,7 +108,7 @@ Patch83: bz1280139-fence_scsi-fix-persistentl-typo-in-short-desc.patch
 Patch84: bz1280151-1-fence_scsi-remove-dev-dm-X-reference.patch
 Patch85: bz1280151-2-fence_scsi-remove-dev-dm-X-reference.patch
 Patch86: bz1287059-1-fence_rhevm-add-filter-header.patch
-#Patch87: bz1296201-fence_amt_ws-new-fence-agent.patch
+Patch87: bz1296201-fence_amt_ws-new-fence-agent.patch
 Patch88: bz1313561-fence_compute-locate-all-instances-to-be-evacuated.patch
 Patch89: bz1285523-1-fence_compute-taggable-instance-support.patch
 Patch90: bz1285523-2-fence_compute-taggable-instance-support.patch
@@ -136,22 +136,36 @@ Patch111: bz1377972-2-CI-dont-test-paths-in-metadata.patch
 Patch112: bz1426693-1-fence_compute-project_id-to-project_name.patch
 Patch113: bz1426693-2-fence_compute-project_id-to-project_name.patch
 Patch114: bz1459199-fence_vmware_soap-fix-for-selfsigned-certificate.patch
-Patch115: bz1479851-fence_compute-fence_scsi-fix-parameters.patch
-Patch116: bz1497072-fence_compute-fence_evacuate-Instance-HA-OSP12.patch
-Patch117: bz1497241-fence_compute-fence_scsi-fix-parameters.patch
-Patch118: bz1535415-fence_compute-fence_evacuate-add-support-for-keystone-v3-authentication.patch
+Patch115: bz1473860-1-fence_compute-fence_scsi-fix-parameters.patch
+Patch116: bz1473860-2-fence_compute-fence_scsi-fix-parameters.patch
+Patch117: bz1461854-remove-list-when-not-supported.patch
+Patch118: bz1451776-1-fence_aws-new-fence-agent.patch
+Patch119: bz1496390-fence_compute-fence_evacuate-Instance-HA-OSP12.patch
+Patch120: bz1490475-fence_ilo_ssh-fix-hard-reset.patch
+Patch121: bz1455383-fence_scsi-FIPS-support.patch
+Patch122: bz1449183-fence_ipmilan-hexadecimal-key-auth.patch
+Patch123: bz1476009-fence_azure_arm-new-fence-agent.patch
+Patch124: bz1396050-fence_vmware_rest-new-fence-agent.patch
+Patch125: bz1476401-1-adhere-no_status-in-fence_action.patch
+Patch126: bz1476401-2-enhance-run_delay.patch
+Patch127: bz1476401-3-add-sync_set_power-to-fence_action.patch
+Patch128: bz1476401-4-add-fence_heuristics_ping.patch
+Patch129: bz1465436-fence_ipmilan-fix-default-method-inconsistency.patch
+Patch130: bz1533170-fence_compute-fence_evacuate-add-support-for-keystone-v3-authentication.patch
+Patch131: bz1519370-fence_ilo3-default-to-onoff.patch
+Patch132: bz1451776-2-fence_aws-bundled-python-botocore.patch
 
 %if 0%{?rhel}
-%global supportedagents apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan mpath kdump rhevm rsa rsb sbd scsi vmware_soap wti
-%global allfenceagents fence-agents-apc fence-agents-apc-snmp fence-agents-bladecenter fence-agents-brocade fence-agents-cisco-mds fence-agents-cisco-ucs fence-agents-compute fence-agents-drac5 fence-agents-eaton-snmp fence-agents-emerson fence-agents-eps fence-agents-hpblade fence-agents-ibmblade fence-agents-ifmib fence-agents-ilo2 fence-agents-ilo-moonshot fence-agents-ilo-mp fence-agents-ilo-ssh fence-agents-intelmodular fence-agents-ipdu fence-agents-ipmilan fence-agents-mpath fence-agents-kdump fence-agents-rhevm fence-agents-rsa fence-agents-rsb fence-agents-sbd fence-agents-scsi fence-agents-vmware-soap fence-agents-wti
+%global supportedagents amt_ws apc apc_snmp aws azure_arm bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan mpath kdump rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
+%global allfenceagents fence-agents-amt-ws fence-agents-apc fence-agents-apc-snmp fence-agents-bladecenter fence-agents-brocade fence-agents-cisco-mds fence-agents-cisco-ucs fence-agents-compute fence-agents-drac5 fence-agents-eaton-snmp fence-agents-emerson fence-agents-eps fence-agents-heuristics-ping fence-agents-hpblade fence-agents-ibmblade fence-agents-ifmib fence-agents-ilo2 fence-agents-ilo-moonshot fence-agents-ilo-mp fence-agents-ilo-ssh fence-agents-intelmodular fence-agents-ipdu fence-agents-ipmilan fence-agents-mpath fence-agents-kdump fence-agents-rhevm fence-agents-rsa fence-agents-rsb fence-agents-sbd fence-agents-scsi fence-agents-vmware-rest fence-agents-vmware-soap fence-agents-wti
 %ifarch ppc64le
-%global testagents virsh lpar
+%global testagents virsh lpar heuristics_ping
 %endif
 %ifarch s390x
-%global testagents virsh zvm
+%global testagents virsh zvm heuristics_ping
 %endif
 %ifnarch ppc64le s390x
-%global testagents virsh
+%global testagents virsh heuristics_ping
 %endif
 %endif
 
@@ -166,6 +180,7 @@ BuildRequires: libxslt
 BuildRequires: python pexpect python-pycurl python-suds python-requests openwsman-python
 BuildRequires: net-snmp-utils
 BuildRequires: autoconf automake libtool
+BuildRequires: iputils
 
 %prep
 %setup -q -n %{name}-%{version}
@@ -256,7 +271,7 @@ BuildRequires: autoconf automake libtool
 %patch84 -p1 -b .bz1280151-1
 %patch85 -p1 -F1 -b .bz1280151-2
 %patch86 -p1 -b .bz1287059-1
-#%patch87 -p1 -b .bz1296201
+%patch87 -p1 -b .bz1296201
 %patch88 -p1 -b .bz1313561
 %patch89 -p1 -b .bz1285523-1
 %patch90 -p1 -b .bz1285523-2
@@ -284,10 +299,24 @@ BuildRequires: autoconf automake libtool
 %patch112 -p1 -b .bz1426693-1
 %patch113 -p1 -b .bz1426693-2
 %patch114 -p1 -b .bz1459199
-%patch115 -p1 -b .bz1479851
-%patch116 -p1 -b .bz1497072
-%patch117 -p1 -b .bz1497241
-%patch118 -p1 -b .bz1535415
+%patch115 -p1 -b .bz1473860-1
+%patch116 -p1 -b .bz1473860-2
+%patch117 -p1 -b .bz1461854
+%patch118 -p1 -b .bz1451776-1
+%patch119 -p1 -b .bz1496390
+%patch120 -p1 -F1 -b .bz1490475
+%patch121 -p1 -b .bz1455383
+%patch122 -p1 -b .bz1449183
+%patch123 -p1 -b .bz1476009
+%patch124 -p1 -b .bz1396050
+%patch125 -p1 -b .bz1476401-1
+%patch126 -p1 -b .bz1476401-2
+%patch127 -p1 -b .bz1476401-3
+%patch128 -p1 -b .bz1476401-4
+%patch129 -p1 -b .bz1465436
+%patch130 -p1 -b .bz1533170
+%patch131 -p1 -b .bz1519370
+%patch132 -p1 -b .bz1451776-2
 
 %build
 ./autogen.sh
@@ -315,7 +344,7 @@ power management for several devices.
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 Summary: Common utilities for fence agents
-Requires: python pexpect python-pycurl policycoreutils-python
+Requires: python pexpect python-pycurl policycoreutils-python selinux-policy-targeted
 %description common
 Red Hat Fence Agents is a collection of scripts and libraries to handle remote power management for various devices.
 %post common
@@ -328,20 +357,21 @@ Red Hat Fence Agents is a collection of scripts and libraries to handle remote p
 %{_datadir}/cluster
 %{_datadir}/fence/fencing.py
 %{_datadir}/fence/fencing_snmp.py
+%exclude %{_datadir}/cluster/fence_scsi_check*
 
 %package all
 License: GPLv2+, LGPLv2+ and ASL 2.0
 Group: System Environment/Base
 Summary: Fence agents
-Requires: %{allfenceagents}
+Requires: %(echo "%{allfenceagents}" | sed "s/\( \|$\)/ >= %{version}-%{release}\1/g")
 %ifarch i686 x86_64
 Requires: fence-virt
 %endif
 %ifarch ppc64le
-Requires: fence-agents-lpar
+Requires: fence-agents-lpar >= %{version}-%{release}
 %endif
 %ifarch s390x
-Requires: fence-agents-zvm
+Requires: fence-agents-zvm >= %{version}-%{release}
 %endif
 Provides: fence-agents = %{version}-%{release}
 Obsoletes: fence-agents < 3.1.13
@@ -364,6 +394,20 @@ Red Hat Fence Agents
 %{_sbindir}/fence_alom
 %{_mandir}/man8/fence_alom.8*
 %endif
+
+%package amt-ws
+License: ASL 2.0
+Group: System Environment/Base
+Summary: Fence agent for AMT (WS-Man) devices
+Requires: fence-agents-common >= %{version}-%{release}
+Requires: openwsman-python >= 2.6.3-1.git4391e5c.el7
+Obsoletes: fence-agents
+%description amt-ws
+The fence-agents-amt-ws package contains a fence agent for AMT (WS-Man) devices.
+%files amt-ws
+%defattr(-,root,root,-)
+%{_sbindir}/fence_amt_ws
+%{_mandir}/man8/fence_amt_ws.8*
 
 %package apc
 License: GPLv2+ and LGPLv2+
@@ -392,6 +436,34 @@ The fence-agents-apc-snmp package contains a fence agent for APC devices that ar
 %defattr(-,root,root,-)
 %{_sbindir}/fence_apc_snmp
 %{_mandir}/man8/fence_apc_snmp.8*
+
+%package aws
+License: GPLv2+ and LGPLv2+
+Group: System Environment/Base
+Summary: Fence agent for Amazon AWS
+Requires: fence-agents-common >= %{version}-%{release}
+Requires: python-boto3
+Obsoletes: fence-agents
+%description aws
+The fence-agents-aws package contains a fence agent for Amazon AWS instances. 
+%files aws
+%defattr(-,root,root,-)
+%{_sbindir}/fence_aws
+%{_mandir}/man8/fence_aws.8*
+
+%package azure-arm
+License: GPLv2+ and LGPLv2+
+Group: System Environment/Base
+Summary: Fence agent for Azure Resource Manager
+Requires: fence-agents-common >= %{version}-%{release}
+Requires: python-azure-sdk
+Obsoletes: fence-agents
+%description azure-arm
+The fence-agents-azure-arm package contains a fence agent for Azure instances. 
+%files azure-arm
+%defattr(-,root,root,-)
+%{_sbindir}/fence_azure_arm
+%{_mandir}/man8/fence_azure_arm.8*
 
 %package bladecenter
 License: GPLv2+ and LGPLv2+
@@ -440,7 +512,6 @@ License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 Summary: Fence agent for Cisco UCS series
 Requires: fence-agents-common >= %{version}-%{release}
-Requires: pycurl
 Obsoletes: fence-agents
 %description cisco-ucs
 The fence-agents-cisco-ucs package contains a fence agent for Cisco UCS series devices that are accessed via the SNMP protocol.
@@ -518,6 +589,20 @@ The fence-agents-eps package contains a fence agent for ePowerSwitch 8M+ power s
 %defattr(-,root,root,-)
 %{_sbindir}/fence_eps
 %{_mandir}/man8/fence_eps.8*
+
+%package heuristics-ping
+License: GPLv2+ and LGPLv2+
+Group: System Environment/Base
+Summary: Fence agent used to control other fence agents based on ping-heuristics
+Requires: fence-agents-common >= %{version}-%{release}
+Obsoletes: fence-agents
+%description heuristics-ping
+
+The fence-agents-heuristics-ping package contains fence agent used to control other fence agents based on ping-heuristics
+%files heuristics-ping
+%defattr(-,root,root,-)
+%{_sbindir}/fence_heuristics_ping
+%{_mandir}/man8/fence_heuristics_ping.8*
 
 %package hpblade
 License: GPLv2+ and LGPLv2+
@@ -834,6 +919,19 @@ The fence-agents-virsh package contains a fence agent for virtual machines that 
 %{_sbindir}/fence_virsh
 %{_mandir}/man8/fence_virsh.8*
 
+%package vmware-rest
+License: GPLv2+ and LGPLv2+
+Group: System Environment/Base
+Summary: Fence agent for VMWare with REST API
+Requires: fence-agents-common >= %{version}-%{release}
+Obsoletes: fence-agents
+%description vmware-rest
+The fence-agents-vmware-rest package contains a fence agent for VMWare with REST API
+%files vmware-rest
+%defattr(-,root,root,-)
+%{_sbindir}/fence_vmware_rest
+%{_mandir}/man8/fence_vmware_rest.8*
+
 %package vmware-soap
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
@@ -879,22 +977,77 @@ The fence-agents-zvm package contains a fence agent for z/VM hypervisors
 %endif
 
 %changelog
-* Wed Jan 17 2018 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-66.4
+* Wed Feb  7 2018 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-86
+- fence-agents-all: remove fence-agents-aws and fence-agents-azure-arm
+  dependencies
+  Resolves: rhbz#1476009
+
+* Tue Feb  6 2018 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-85
+- fence_aws: add python-boto3 dependency
+  Resolves: rhbz#1540700
+
+* Mon Jan 22 2018 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-84
+- fence_azure_arm: new fence agent
+  Resolves: rhbz#1476009
+
+* Thu Jan 11 2018 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-83
 - fence_compute/fence_evacuate: add support for keystone v3 authentication
-  Resolves: rhbz#1535415
+  Resolves: rhbz#1533170
+- fence_ilo3: default to onoff
+  Resolves: rhbz#1519370
 
-* Fri Sep 29 2017 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-66.3
+* Tue Nov 28 2017 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-82
+- fence_vmware_rest: new fence agent
+  Resolves: rhbz#1396050
+
+* Tue Nov  7 2017 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-81
+- common: add selinux-policy-targeted dependency
+  Resolves: rhbz#1509327
+
+* Fri Nov  3 2017 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-80
+- fence_ipmilan: fix default method inconsistency (help/man page)
+  Resolves: rhbz#1465436
+
+* Wed Nov  1 2017 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-78
+- fence_heuristics_ping: new fence agent
+  Resolves: rhbz#1476401
+
+* Thu Oct 26 2017 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-77
+- fence_ilo_ssh: fix "hard reset"
+  Resolves: rhbz#1490475
+
+* Wed Oct 25 2017 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-76
+- fence_ipmilan: add support for hexadecimal key authentication
+  Resolves: rhbz#1449183
+
+* Tue Oct 24 2017 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-75
+- fence_aws: new fence agent
+  Resolves: rhbz#1451776
+
+* Fri Oct  6 2017 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-72
+- fence_amt_ws: new fence agent
+  Resolves: rhbz#1296201
+
+* Fri Sep 29 2017 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-70
+- fence-agents-all: require agents to be the same version
+  Resolves: rhbz#1484128
+
+* Fri Sep 29 2017 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-69
+- fence_scsi: add FIPS support
+  Resolves: rhbz#1455383
+
+* Thu Sep 28 2017 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-68
 - fence_compute/fence_scsi: fix issue with some parameters
-  (for ABI compatibility)
-  Resolves: rhbz#1497241
-
-* Fri Sep 29 2017 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-66.2
+  Resolves: rhbz#1473860
 - fence_compute/fence_evacuate: changes to support Instance HA on OSP12
-  Resolves: rhbz#1497072
+  Resolves: rhbz#1496390
+- fence-agents-common: remove fence_scsi_check-files that should only be in
+  the scsi subpackage
+  Resolves: rhbz#1484128
 
-* Thu Aug 10 2017 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-66.1
-- fence_compute/fence_scsi: fix issue with some parameters
-  Resolves: rhbz#1479851
+* Wed Aug  2 2017 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-67
+- Remove "list" when not supported
+  Resolves: rhbz#1461854
 
 * Fri Jun 16 2017 Marek Grac <mgrac@redhat.com> - 4.0.11-66
 - Set SELinux booleans even when SELinux is disabled
@@ -1035,8 +1188,6 @@ The fence-agents-zvm package contains a fence agent for z/VM hypervisors
   Resolves: rhbz#1280151
 - fence_rhevm: add Filter header
   Resolves: rhbz#1287059
-- fence_amt_ws: new fence agent
-  Resolves: rhbz#1296201
 - fence_compute: fix to locate all instances to be evacuated
   Resolves: rhbz#1313561
 
