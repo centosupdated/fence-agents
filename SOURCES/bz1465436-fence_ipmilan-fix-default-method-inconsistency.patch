@@ -1,0 +1,24 @@
+From 1a6d06adad10e2f3733433617fb0c80409551055 Mon Sep 17 00:00:00 2001
+From: Marek 'marx' Grac <mgrac@redhat.com>
+Date: Mon, 3 Jul 2017 10:29:24 +0200
+Subject: [PATCH] fence_ipmilan: Fix inconsistency between help and manual page
+ (defalt for --method)
+
+---
+ fence/agents/ipmilan/fence_ipmilan.py | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/fence/agents/ipmilan/fence_ipmilan.py b/fence/agents/ipmilan/fence_ipmilan.py
+index 3f334713..6c43b185 100644
+--- a/fence/agents/ipmilan/fence_ipmilan.py
++++ b/fence/agents/ipmilan/fence_ipmilan.py
+@@ -178,7 +178,8 @@ def main():
+ 		all_opt["lanplus"]["default"] = "1"
+ 
+ 	all_opt["ipport"]["default"] = "623"
+-	all_opt["method"]["help"] = "-m, --method=[method]          Method to fence (onoff|cycle) (Default: cycle)\n" \
++	if all_opt["method"]["default"] == "cycle":
++		all_opt["method"]["help"] = "-m, --method=[method]          Method to fence (onoff|cycle) (Default: cycle)\n" \
+ 				    "WARNING! This fence agent might report success before the node is powered off. " \
+ 				    "You should use -m/method onoff if your fence device works correctly with that option."
+ 
