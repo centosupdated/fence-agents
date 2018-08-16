@@ -16,7 +16,7 @@
 Name: fence-agents
 Summary: Fence Agents for Red Hat Cluster
 Version: 4.0.11
-Release: 86%{?alphatag:.%{alphatag}}%{?dist}.2
+Release: 86%{?alphatag:.%{alphatag}}%{?dist}.3
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
@@ -156,6 +156,8 @@ Patch131: bz1519370-fence_ilo3-default-to-onoff.patch
 Patch132: bz1451776-2-fence_aws-bundled-python-botocore.patch
 Patch133: bz1565670-fence_azure_arm-network-fencing.patch
 Patch134: bz1565701-fence_compute-fence_evacuate-fix-parameters.patch
+Patch135: bz1600602-1-fence_evacuate-fix-evacuable-tag-mix-issue.patch
+Patch136: bz1600602-2-fence_compute-fence_evacuate-fix-compute-domain.patch
 
 %if 0%{?rhel}
 %global supportedagents amt_ws apc apc_snmp aws azure_arm bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan mpath kdump rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
@@ -321,6 +323,8 @@ BuildRequires: iputils
 %patch132 -p1 -b .bz1451776-2
 %patch133 -p1 -b .bz1565670
 %patch134 -p1 -b .bz1565701
+%patch135 -p1 -b .bz1600602-1
+%patch136 -p1 -b .bz1600602-2
 
 %build
 ./autogen.sh
@@ -982,6 +986,10 @@ The fence-agents-zvm package contains a fence agent for z/VM hypervisors
 %endif
 
 %changelog
+* Mon Jul 16 2018 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-86.3
+- fence_evacuate: fix evacuable tag mix issue
+  Resolves: rhbz#1600602
+
 * Thu Apr 12 2018 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-86.2
 - fence_azure_arm: fix subscriptionId from metadata
   Resolves: rhbz#1566632
