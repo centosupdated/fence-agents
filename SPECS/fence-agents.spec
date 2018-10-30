@@ -13,164 +13,119 @@
 # keep around ready for later user
 ## global alphatag git0a6184070
 
+%global bundled_lib_dir    bundled
+
+# google cloud
+# python-google-api-client bundle
+%global googleapiclient		google-api-python-client
+%global googleapiclient_version	1.6.3
+%global googleapiclient_dir	%{bundled_lib_dir}/gce/%{googleapiclient}
+# python-oauth2client bundle
+%global oauth2client		oauth2client
+%global oauth2client_version	4.0.0
+%global oauth2client_dir	%{bundled_lib_dir}/gce/%{oauth2client}
+# python-httplib2 bundle
+%global httplib2		httplib2
+%global httplib2_version	0.9.1
+%global httplib2_dir		%{bundled_lib_dir}/gce/%{httplib2}
+# python-fasteners bundle
+%global fasteners		fasteners
+%global fasteners_version	0.9.0
+%global fasteners_dir		%{bundled_lib_dir}/gce/%{fasteners}
+# python-keyring bundle
+%global keyring			keyring
+%global keyring_version		5.0
+%global keyring_dir		%{bundled_lib_dir}/gce/%{keyring}
+# python-gflags bundle
+%global gflags			gflags
+%global gflags_version		2.0
+%global gflags_dir		%{bundled_lib_dir}/gce/%{gflags}
+# python-uritemplate bundle
+%global uritemplate		uritemplate
+%global uritemplate_version	3.0.0
+%global uritemplate_dir		%{bundled_lib_dir}/gce/%{uritemplate}
+
+# alibaba
+# python-pycryptodome bundle
+%global pycryptodome		pycryptodome
+%global pycryptodome_version	3.6.4
+%global pycryptodome_dir	%{bundled_lib_dir}/aliyun/%{pycryptodome}
+# python-aliyun-sdk-core bundle
+%global aliyunsdkcore		aliyun-python-sdk-core
+%global aliyunsdkcore_version	2.8.5
+%global aliyunsdkcore_dir	%{bundled_lib_dir}/aliyun/%{aliyunsdkcore}
+# python-aliyun-sdk-ecs bundle
+%global aliyunsdkecs		aliyun-python-sdk-ecs
+%global aliyunsdkecs_version	4.9.3
+%global aliyunsdkecs_dir	%{bundled_lib_dir}/aliyun/%{aliyunsdkecs}
+# python-aliyun-sdk-vpc bundle
+%global aliyunsdkvpc		aliyun-python-sdk-vpc
+%global aliyunsdkvpc_version	3.0.2
+%global aliyunsdkvpc_dir	%{bundled_lib_dir}/aliyun/%{aliyunsdkvpc}
+
 Name: fence-agents
 Summary: Fence Agents for Red Hat Cluster
-Version: 4.0.11
-Release: 86%{?alphatag:.%{alphatag}}%{?dist}.3
+Version: 4.2.1
+Release: 11%{?alphatag:.%{alphatag}}%{?dist}
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
-Source0: https://fedorahosted.org/releases/f/e/fence-agents/%{name}-%{version}.tar.xz
-Patch0: bz1072564-1-add_ssl_secure_and_ssl_insecure.patch
-Patch1: bz1072564-2-add_ssl_secure_and_ssl_insecure.patch
-Patch2: backward-rename_fence_scsi_check_to_pl.patch
-Patch3: bz1121122-1-fence_ilo_ssh.patch
-Patch4: bz1140921-1-fence_zvm.patch
-Patch5: bz1111597-1-fence_rsb.patch
-Patch6: bz1148762-1-fence_wti_eol.patch
-Patch7: bz1153059-1-fence_vmware_soap-fail_usage.patch
-Patch8: bz1111599-1-fence_cisco_and_soap_logout.patch
-Patch9: bz1162092-1-fix_ssl_secure.patch
-Patch10: bz1140921-2-fence_zvm.patch
-Patch11: bz1140921-3-fence_zvm.patch
-Patch12: bz1121122-2-broken_syslog.patch
-Patch13: bz1121122-3-eol_changed.patch
-Patch14: bz1121122-3.5-delay_test.patch
-Patch15: bz1121122-4-symlink_ilo34_ssh.patch
-Patch16: bz1121122-5-symlink_ilo34_ssh.patch
-Patch17: bz1173178-1-rewrite_fence_zvmip.patch
-Patch18: tests-01.patch
-Patch19: tests-02.patch
-Patch20: bz1199970-fence_ilo_support_tls10.patch
-Patch21: bz1203877-fence_ipmilan-default_cipher.patch
-Patch22: bz1214359-1-fence_compute.patch
-Patch23: bz1214359-2-fence_compute.patch
-Patch24: bz1214359-3-fence_compute.patch
-Patch25: bz1214359-4-fence_compute.patch
-Patch26: test-01-fix_xml_metadata.patch
-Patch27: bz1213571-fence_scsi-add_monitor.patch
-Patch28: bz1214919-fence_scsi-already_on.patch
-Patch29: bz1145769-fence_rhevm-cookies_auth.patch
-Patch30: bz1165591-fence_cisco_ucs-https.patch
-Patch31: bz1196068-fence_kdump-add_monitor.patch
-Patch32: bz1196068-2-fence_kdump-add_monitor.patch
-Patch33: bz1196068-3-fence_kdump-add_monitor.patch
-Patch34: bz1196068-4-fence_kdump-add_monitor.patch
-Patch35: bz1207982-fence2rng-quotes.patch
-Patch36: bz1171732-1-fence_emerson.patch
-Patch37: bz1171732-2-fence_emerson.patch
-Patch38: bz1171732-3-fence_emerson.patch
-Patch39: bz1188750-0-fence_zvmip-improve_usage_of_resources.patch
-Patch40: bz1188750-fence_zvmip-improve_usage_of_resources.patch
-Patch41: bz1214359-5-fence_compute.patch
-Patch42: bz1214359-6-fence_compute.patch
-Patch43: bz1216997-support_for_hp_superdome.patch
-Patch44: bz1102727-fence_mpath.patch
-Patch45: bz1102727-2-duplicate_getopt.patch
-Patch46: bz1214359-7-fence_compute_xml_test.patch
-Patch47: bz1214522-port_as_ip.patch
-Patch48: bz1102727-2-fence_mpath.patch
-Patch49: bz1243485-1-fence_scsi-force-on.patch
-Patch50: bz1243485-2-fence_scsi-monitor.patch
-Patch51: bz1250586-list_status.patch
-Patch52: bz1214522-2-port_as_ip.patch
-Patch53: bz1214522-3-port_as_ip.patch
-Patch54: bz1185329-fence_rsa.patch
-Patch55: bz1251491-none_as_state.patch
-Patch56: bz1214522-4-port_as_ip.patch
-Patch57: bz1214522-5-port_as_ip.patch
-Patch58: bz1102727-3-fence_mpath.patch
-Patch59: bz1250586-2-list_status.patch
-Patch60: bz1243485-3-fence_scsi_check.patch
-Patch61: bz1241648-fence_ipmilan_password_verbose.patch
-Patch62: bz1257137-1-fence_ipmilan_regression.patch
-Patch63: bz1257137-2-fence_ipmilan_regression.patch
-Patch64: bz1256908-fence_ilo-tls_negotiation.patch
-Patch65: bz1259319-fence_apc_v6.patch
-Patch66: bz1257137-3-fence_ipmilan_regression.patch
-Patch67: bz1274432-fence_brocade-fix_incorrect_return.patch
-Patch68: bz1265426-1-fence_scsi_hard.patch
-Patch69: bz1265426-2-fence_scsi_hard.patch
-Patch70: bz1265426-3-fence_scsi_hard.patch
-Patch71: bz1265426-4-fence_scsi_hard.patch
-Patch72: bz1283084-fence_compute.patch
-Patch73: bz1298430-fence_cisco_ucs-status.patch
-Patch74: bz1298430-2-fence_cisco_ucs-Add-missing-as-off.patch
-Patch75: bz1298430-3-Update-XML-metadata.patch
-Patch76: bz1298430-4-Update-XML-metadata.patch
-Patch77: bz1298430-1-fence_cisco_ucs-Obtain-status-from-different-attr.patch
-Patch78: bz1254821-fence_virsh-missing-as-off-1.patch
-Patch79: bz1254821-fence_virsh-missing-as-off-2.patch
-Patch80: bz1275250-fence_ipmilan-fix-power_wait-regression.patch
-Patch81: bz1286045-fence_ipmilan-add-diag-action.patch
-Patch82: bz1271780-fence_ipmilan-cycle-report-success-before-powered-off.patch
-Patch83: bz1280139-fence_scsi-fix-persistentl-typo-in-short-desc.patch
-Patch84: bz1280151-1-fence_scsi-remove-dev-dm-X-reference.patch
-Patch85: bz1280151-2-fence_scsi-remove-dev-dm-X-reference.patch
-Patch86: bz1287059-1-fence_rhevm-add-filter-header.patch
-Patch87: bz1296201-fence_amt_ws-new-fence-agent.patch
-Patch88: bz1313561-fence_compute-locate-all-instances-to-be-evacuated.patch
-Patch89: bz1285523-1-fence_compute-taggable-instance-support.patch
-Patch90: bz1285523-2-fence_compute-taggable-instance-support.patch
-Patch91: bz1334162-fence_compute-improved-fqdn-handling.patch
-Patch92: bz1342584-fence_apc-fix-connection-timed-out.patch
-Patch93: bz1287311-1-fence_compute-real-status-in-record-only-mode.patch
-Patch94: bz1287311-2-fence_compute-real-status-in-record-only-mode.patch
-Patch95: bz1298430-2-fence_cisco_ucs-status.patch
-Patch96: bz1287059-2-fence_rhevm-add-filter-header.patch
-Patch97: bz1387590-compute-fix-plug-domain-name-nova-force-down.patch
-Patch98: bz1390915-monitor_port_as_ip.patch
-Patch99: bz1337236-fence_sbd.patch
-Patch100: bz1410881-cisco_ucs-admin.patch
-Patch101: bz1384073-fence_compute-fix-connectionerror-exception.patch
-Patch102: bz1377389-fence_ipmilan-add-target-support.patch
-Patch103: bz1376481-1-fence_lpar-fix-monitor-fails.patch
-Patch104: bz1376481-2-fence_lpar-fix-monitor-fails.patch
-Patch105: bz1393962-fence_vmware_soap-ssl-insecure-suppress-warning.patch
-Patch106: bz1377972-1-CI-dont-test-paths-in-metadata.patch
-Patch107: bz1433948-1-validate-all-action.patch
-Patch108: bz1433948-2-validate-all-action.patch
-Patch109: bz1422499-fence_rhevm-disable-http-filter.patch
-Patch110: bz1403028-fencing-parameters_stdin.patch
-Patch111: bz1377972-2-CI-dont-test-paths-in-metadata.patch
-Patch112: bz1426693-1-fence_compute-project_id-to-project_name.patch
-Patch113: bz1426693-2-fence_compute-project_id-to-project_name.patch
-Patch114: bz1459199-fence_vmware_soap-fix-for-selfsigned-certificate.patch
-Patch115: bz1473860-1-fence_compute-fence_scsi-fix-parameters.patch
-Patch116: bz1473860-2-fence_compute-fence_scsi-fix-parameters.patch
-Patch117: bz1461854-remove-list-when-not-supported.patch
-Patch118: bz1451776-1-fence_aws-new-fence-agent.patch
-Patch119: bz1496390-fence_compute-fence_evacuate-Instance-HA-OSP12.patch
-Patch120: bz1490475-fence_ilo_ssh-fix-hard-reset.patch
-Patch121: bz1455383-fence_scsi-FIPS-support.patch
-Patch122: bz1449183-fence_ipmilan-hexadecimal-key-auth.patch
-Patch123: bz1476009-fence_azure_arm-new-fence-agent.patch
-Patch124: bz1396050-fence_vmware_rest-new-fence-agent.patch
-Patch125: bz1476401-1-adhere-no_status-in-fence_action.patch
-Patch126: bz1476401-2-enhance-run_delay.patch
-Patch127: bz1476401-3-add-sync_set_power-to-fence_action.patch
-Patch128: bz1476401-4-add-fence_heuristics_ping.patch
-Patch129: bz1465436-fence_ipmilan-fix-default-method-inconsistency.patch
-Patch130: bz1533170-fence_compute-fence_evacuate-add-support-for-keystone-v3-authentication.patch
-Patch131: bz1519370-fence_ilo3-default-to-onoff.patch
-Patch132: bz1451776-2-fence_aws-bundled-python-botocore.patch
-Patch133: bz1565670-fence_azure_arm-network-fencing.patch
-Patch134: bz1565701-fence_compute-fence_evacuate-fix-parameters.patch
-Patch135: bz1600602-1-fence_evacuate-fix-evacuable-tag-mix-issue.patch
-Patch136: bz1600602-2-fence_compute-fence_evacuate-fix-compute-domain.patch
+Source0: https://fedorahosted.org/releases/f/e/fence-agents/%{name}-%{version}.tar.gz
+Source1: https://pypi.python.org/packages/16/00/a6913a2e6eb3d5b1cc3538c3492ccd2b39a6d79367432d46cea1ec74170d/%{googleapiclient}-%{googleapiclient_version}.tar.gz
+Source2: https://github.com/google/%{oauth2client}/archive/v%{oauth2client_version}.tar.gz#/%{oauth2client}-%{oauth2client_version}.tar.gz
+Source3: https://pypi.python.org/packages/source/h/%{httplib2}/%{httplib2}-%{httplib2_version}.tar.gz
+Source4: https://codeload.github.com/harlowja/fasteners/tar.gz/%{fasteners_version}#/%{fasteners}-%{fasteners_version}.tar.gz
+Source5: http://pypi.python.org/packages/source/k/keyring/%{keyring}-%{keyring_version}.zip
+Source6: https://github.com/gflags/python-gflags/archive/python-%{gflags}-%{gflags_version}.tar.gz#/python-%{gflags}-%{gflags_version}.tar.gz
+Source7: https://github.com/sigmavirus24/%{uritemplate}/archive/%{uritemplate_version}/%{uritemplate}-%{uritemplate_version}.tar.gz
+Source8: %{pycryptodome}-%{pycryptodome_version}.tar.gz
+Source9: %{aliyunsdkcore}-%{aliyunsdkcore_version}.tar.gz
+Source10: %{aliyunsdkecs}-%{aliyunsdkecs_version}.tar.gz
+Source11: %{aliyunsdkvpc}-%{aliyunsdkvpc_version}.tar.gz
+Patch0: bz1579391-fence_impilan-fence_ilo_ssh-add-ilo5-support.patch
+Patch1: bz1504202-fence_mpath-watchdog-support.patch
+Patch2: bz1236395-1-fence_scsi-fence_scsi_check.pl-link.patch
+Patch3: bz1236395-2-fence_ilo3-fence_ipmilan-show-correct-default-method.patch
+Patch4: bz1549699-1-fence_evacuate-fix-evacuable-tag-mix-issue.patch
+Patch5: bz1549699-2-fence_compute-fence_evacuate-fix-compute-domain.patch
+Patch6: bz1568753-1-fence_gce-stackdriver-logging-default-method-cycle.patch
+Patch7: bz1568753-2-fence_gce-filter-aggregatedlist.patch
+Patch8: bz1568753-3-fence_gce-stackdriver-logging-note.patch
+Patch9: bz1568742-1-fence_aliyun.patch
+Patch10: bz1568742-2-fence_aliyun.patch
+Patch11: bz1568742-3-fence_aliyun-logging.patch
+Patch12: bz1568742-4-fence_aliyun-bundled.patch
+Patch13: bz1236395-3-fix-version.patch
+Patch14: bz1622229-1-fence_aliyun-list-instance-names.patch
+Patch15: bz1622229-2-fence_aliyun-correct-help-indentation.patch
+Patch16: bz1625164-fence_cisco_ucs-encode-POSTFIELDS.patch
+# bundle patches
+Patch1000: bz1568753-4-fence_gce-bundled-libs.patch
+Patch1001: bz1568753-5-%{oauth2client}-docs-build-fix.patch
+Patch1002: bz1568753-6-%{oauth2client}-python-rsa-to-cryptography.patch
+Patch1003: python-%{httplib2}.certfile.patch
+Patch1004: python-%{httplib2}.getCertHost.patch
+Patch1005: python-%{httplib2}.rfc2459.patch
+Patch1006: python-%{httplib2}-0.9-proxy-http.patch
+Patch1007: python-%{httplib2}-0.9-cve-2013-2037.patch
+Patch1008: bz1568753-7-%{keyring}-fix-gnome-version-warning.patch
 
 %if 0%{?rhel}
-%global supportedagents amt_ws apc apc_snmp aws azure_arm bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan mpath kdump rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
-%global allfenceagents fence-agents-amt-ws fence-agents-apc fence-agents-apc-snmp fence-agents-bladecenter fence-agents-brocade fence-agents-cisco-mds fence-agents-cisco-ucs fence-agents-compute fence-agents-drac5 fence-agents-eaton-snmp fence-agents-emerson fence-agents-eps fence-agents-heuristics-ping fence-agents-hpblade fence-agents-ibmblade fence-agents-ifmib fence-agents-ilo2 fence-agents-ilo-moonshot fence-agents-ilo-mp fence-agents-ilo-ssh fence-agents-intelmodular fence-agents-ipdu fence-agents-ipmilan fence-agents-mpath fence-agents-kdump fence-agents-rhevm fence-agents-rsa fence-agents-rsb fence-agents-sbd fence-agents-scsi fence-agents-vmware-rest fence-agents-vmware-soap fence-agents-wti
+%global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan mpath kdump rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
+%ifarch x86_64
+%global testagents virsh heuristics_ping aliyun aws azure_arm gce
+%endif
 %ifarch ppc64le
 %global testagents virsh lpar heuristics_ping
 %endif
 %ifarch s390x
 %global testagents virsh zvm heuristics_ping
 %endif
-%ifnarch ppc64le s390x
+%ifnarch x86_64 ppc64le s390x
 %global testagents virsh heuristics_ping
 %endif
+
+%global allfenceagents fence-agents-amt-ws fence-agents-apc fence-agents-apc-snmp fence-agents-bladecenter fence-agents-brocade fence-agents-cisco-mds fence-agents-cisco-ucs fence-agents-compute fence-agents-drac5 fence-agents-eaton-snmp fence-agents-emerson fence-agents-eps fence-agents-heuristics-ping fence-agents-hpblade fence-agents-ibmblade fence-agents-ifmib fence-agents-ilo2 fence-agents-ilo-moonshot fence-agents-ilo-mp fence-agents-ilo-ssh fence-agents-intelmodular fence-agents-ipdu fence-agents-ipmilan fence-agents-mpath fence-agents-kdump fence-agents-rhevm fence-agents-rsa fence-agents-rsb fence-agents-sbd fence-agents-scsi fence-agents-vmware-rest fence-agents-vmware-soap fence-agents-wti
 %endif
 
 ## Setup/build bits
@@ -181,163 +136,291 @@ BuildRoot: %(mktemp -ud %{_tmppath}/%{name}-%{version}-%{release}-XXXXXX)
 BuildRequires: glibc-devel
 BuildRequires: gnutls-utils
 BuildRequires: libxslt
-BuildRequires: python pexpect python-pycurl python-suds python-requests openwsman-python
+BuildRequires: python pexpect python-pycurl python-suds python-requests python-boto3
 BuildRequires: net-snmp-utils
 BuildRequires: autoconf automake libtool
 BuildRequires: iputils
 
+# python-google-api-client bundle
+BuildRequires:  python-devel >= 2.7
+BuildRequires:  python-setuptools
+BuildRequires:  python-six >= 1.6.1
+
 %prep
 %setup -q -n %{name}-%{version}
-%patch0 -p1 -b .bz1072564-1
-%patch1 -p1 -b .bz1072564-2
-%patch2 -p1 -b .backward-fence_scsi_check_rename
-%patch3 -p1 -b .bz1121122-1
-%patch4 -p1 -b .bz1140921-1
-%patch5 -p1 -b .bz1111597-1
-%patch6 -p1 -b .bz1148762-1
-%patch7 -p1 -b .bz1153059-1
-%patch8 -p1 -b .bz1111599-1
-%patch9 -p1 -b .bz1162092-1
-%patch10 -p1 -b .bz1140921-2
-%patch11 -p1 -b .bz1140921-3
-%patch12 -p1 -b .bz1121122-2
-%patch13 -p1 -b .bz1121122-3
-%patch14 -p1 -b .bz1121122-3.5
-%patch15 -p1 -b .bz1121122-4
-%patch16 -p1 -b .bz1121122-5
-%patch17 -p1 -b .bz1173178-1
-%patch18 -p1 -b .tests-01
-%patch19 -p1 -b .tests-02
-%patch20 -p1 -b .bz1199970-1
-%patch21 -p1 -b .bz1203877-1
-%patch22 -p1 -b .bz1214359-1
-%patch23 -p1 -b .bz1214359-2
-%patch24 -p1 -b .bz1214359-3
-%patch25 -p1 -b .bz1214359-4
-%patch26 -p1 -b .test-01-fix_xml_metadata.patch
-%patch27 -p1 -b .bz1213571
-%patch28 -p1 -b .bz1214919
-%patch29 -p1 -b .bz1145769
-%patch30 -p1 -b .bz1165591
-%patch31 -p1 -b .bz1196068
-%patch32 -p1 -b .bz1196068-2
-%patch33 -p1 -b .bz1196068-3
-%patch34 -p1 -b .bz1196068-4
-%patch35 -p1 -b .bz1207982
-%patch36 -p1 -b .bz1171732.1
-%patch37 -p1 -b .bz1171732.2
-%patch38 -p1 -b .bz1171732.3
-%patch39 -p1 -b .bz1188750.0
-%patch40 -p1 -b .bz1188750
-%patch41 -p1 -b .bz1214359-5
-%patch42 -p1 -b .bz1214359-6
-%patch43 -p1 -b .bz1216997
-%patch44 -p1 -b .bz1102727
-%patch45 -p1 -b .bz1102727-2
-%patch46 -p1 -b .bz1214359-7
-%patch47 -p1 -b .bz1214522
-%patch48 -p1 -b .bz1102727-2
-%patch49 -p1 -b .bz1243485-1
-%patch50 -p1 -b .bz1243485-2
-%patch51 -p1 -b .bz1250586
-%patch52 -p1 -b .bz1214522-2
-%patch53 -p1 -b .bz1214522-3
-%patch54 -p1 -b .bz1185329
-%patch55 -p1 -b .bz1251491
-%patch56 -p1 -b .bz1214522-4
-%patch57 -p1 -b .bz1214522-5
-%patch58 -p1 -b .bz1102727-3
-%patch59 -p1 -b .bz1250586-2
-%patch60 -p1 -b .bz1243485-3
-%patch61 -p1 -b .bz1241648
-%patch62 -p1 -b .bz1257137-1
-%patch63 -p1 -b .bz1257137-2
-%patch64 -p1 -b .bz1256908
-%patch65 -p1 -b .bz1259319
-%patch66 -p1 -b .bz1257137-3
-%patch67 -p1 -b .bz1274432-1
-%patch68 -p1 -b .bz1265426-1
-%patch69 -p1 -b .bz1265426-2
-%patch70 -p1 -b .bz1265426-3
-%patch71 -p1 -b .bz1265426-4
-%patch72 -p1 -b .bz1283084
-%patch73 -p1 -b .bz1298430
-%patch74 -p1 -b .bz1298430-2
-%patch75 -p1 -b	.bz1298430-3
-%patch76 -p1 -b	.bz1298430-4
-%patch77 -p1 -b .bz1298430-1
-%patch78 -p1 -b .bz1254821-1
-%patch79 -p1 -b .bz1254821-2
-%patch80 -p1 -b .bz1275250
-%patch81 -p1 -b .bz1286045
-%patch82 -p1 -b .bz1271780
-%patch83 -p1 -b .bz1280139
-%patch84 -p1 -b .bz1280151-1
-%patch85 -p1 -F1 -b .bz1280151-2
-%patch86 -p1 -b .bz1287059-1
-%patch87 -p1 -b .bz1296201
-%patch88 -p1 -b .bz1313561
-%patch89 -p1 -b .bz1285523-1
-%patch90 -p1 -b .bz1285523-2
-%patch91 -p1 -b .bz1334162
-%patch92 -p1 -b .bz1342584
-%patch93 -p1 -b .bz1287311-1
-%patch94 -p1 -F2 -b .bz1287311-2
-%patch95 -p1 -b .bz1298430-2
-%patch96 -p1 -F2 -b .bz1287059-2
-%patch97 -p1 -b .bz1387590
-%patch98 -p1 -b .bz1390915
-%patch99 -p1 -b .bz1337236
-%patch100 -p1 -b .bz1410881
-%patch101 -p1 -b .bz1384073
-%patch102 -p1 -b .bz1377389
-%patch103 -p1 -F2 -b .bz1376481-1
-%patch104 -p1 -b .bz1376481-2
-%patch105 -p1 -b .bz1393962
-%patch106 -p1 -b .bz1377972-1
-%patch107 -p1 -b .bz1433948-1
-%patch108 -p1 -F1 -b .bz1433948-2
-%patch109 -p1 -b .bz1422499
-%patch110 -p1 -b .bz1403028
-%patch111 -p1 -b .bz1377972-2
-%patch112 -p1 -b .bz1426693-1
-%patch113 -p1 -b .bz1426693-2
-%patch114 -p1 -b .bz1459199
-%patch115 -p1 -b .bz1473860-1
-%patch116 -p1 -b .bz1473860-2
-%patch117 -p1 -b .bz1461854
-%patch118 -p1 -b .bz1451776-1
-%patch119 -p1 -b .bz1496390
-%patch120 -p1 -F1 -b .bz1490475
-%patch121 -p1 -b .bz1455383
-%patch122 -p1 -b .bz1449183
-%patch123 -p1 -b .bz1476009
-%patch124 -p1 -b .bz1396050
-%patch125 -p1 -b .bz1476401-1
-%patch126 -p1 -b .bz1476401-2
-%patch127 -p1 -b .bz1476401-3
-%patch128 -p1 -b .bz1476401-4
-%patch129 -p1 -b .bz1465436
-%patch130 -p1 -b .bz1533170
-%patch131 -p1 -b .bz1519370
-%patch132 -p1 -b .bz1451776-2
-%patch133 -p1 -b .bz1565670
-%patch134 -p1 -b .bz1565701
-%patch135 -p1 -b .bz1600602-1
-%patch136 -p1 -b .bz1600602-2
+%patch0 -p1
+%patch1 -p1
+%patch2 -p1 -F2
+%patch3 -p1
+%patch4 -p1
+%patch5 -p1
+%patch6 -p1
+%patch7 -p1
+%patch8 -p1
+%patch9 -p1
+%patch10 -p1
+%patch11 -p1
+%patch12 -p1
+%patch13 -p1
+%patch14 -p1
+%patch15 -p1
+%patch16 -p1
+
+%ifarch x86_64
+# bundles
+mkdir -p %{bundled_lib_dir}/aliyun
+mkdir -p %{bundled_lib_dir}/gce
+
+# python-google-api-client bundle
+tar -xzf %SOURCE1 -C %{bundled_lib_dir}
+mv %{bundled_lib_dir}/%{googleapiclient}-%{googleapiclient_version} %{googleapiclient_dir}
+cp %{googleapiclient_dir}/LICENSE %{googleapiclient}_LICENSE
+
+# python-oauth2client bundle
+tar -xzf %SOURCE2 -C %{bundled_lib_dir}
+mv %{bundled_lib_dir}/%{oauth2client}-%{oauth2client_version} %{oauth2client_dir}
+cp %{oauth2client_dir}/LICENSE %{oauth2client}_LICENSE
+cp %{oauth2client_dir}/README.md %{oauth2client}_README.md
+
+# python-httplib2 bundle
+tar -xzf %SOURCE3 -C %{bundled_lib_dir}
+mv %{bundled_lib_dir}/%{httplib2}-%{httplib2_version} %{httplib2_dir}
+
+# python-fasteners bundle
+tar -xzf %SOURCE4 -C %{bundled_lib_dir}
+mv %{bundled_lib_dir}/%{fasteners}-%{fasteners_version} %{fasteners_dir}
+cp %{fasteners_dir}/LICENSE %{fasteners}_LICENSE
+cp %{fasteners_dir}/README.rst %{fasteners}_README.rst
+
+# python-keyring bundle
+unzip %SOURCE5 -d %{bundled_lib_dir}
+mv %{bundled_lib_dir}/%{keyring}-%{keyring_version} %{keyring_dir}
+cp %{keyring_dir}/README.rst %{keyring}_README.rst
+
+# python-gflags bundle
+tar -xzf %SOURCE6 -C %{bundled_lib_dir}
+mv %{bundled_lib_dir}/python-%{gflags}-%{gflags_version} %{gflags_dir}
+cp %{gflags_dir}/README %{gflags}_README
+
+# python-uritemplate bundle
+tar -xzf %SOURCE7 -C %{bundled_lib_dir}
+mv %{bundled_lib_dir}/%{uritemplate}-%{uritemplate_version} %{uritemplate_dir}
+cp %{uritemplate_dir}/LICENSE %{uritemplate}_LICENSE
+cp %{uritemplate_dir}/LICENSE.APACHE %{uritemplate}_LICENSE.APACHE
+cp %{uritemplate_dir}/LICENSE.BSD %{uritemplate}_LICENSE.BSD
+cp %{uritemplate_dir}/README.rst %{uritemplate}_README.rst
+
+# python-pycryptodome bundle
+tar -xzf %SOURCE8 -C %{bundled_lib_dir}
+mv %{bundled_lib_dir}/%{pycryptodome}-%{pycryptodome_version} %{pycryptodome_dir}
+cp %{pycryptodome_dir}/README.rst %{pycryptodome}_README.rst
+cp %{pycryptodome_dir}/LICENSE.rst %{pycryptodome}_LICENSE.rst
+
+# python-aliyun-sdk-core bundle
+tar -xzf %SOURCE9 -C %{bundled_lib_dir}
+mv %{bundled_lib_dir}/%{aliyunsdkcore}-%{aliyunsdkcore_version} %{aliyunsdkcore_dir}
+cp %{aliyunsdkcore_dir}/README.rst %{aliyunsdkcore}_README.rst
+
+# python-aliyun-sdk-ecs bundle
+tar -xzf %SOURCE10 -C %{bundled_lib_dir}
+mv %{bundled_lib_dir}/%{aliyunsdkecs}-%{aliyunsdkecs_version} %{aliyunsdkecs_dir}
+cp %{aliyunsdkecs_dir}/README.rst %{aliyunsdkecs}_README.rst
+
+# python-aliyun-sdk-vpc bundle
+tar -xzf %SOURCE11 -C %{bundled_lib_dir}
+mv %{bundled_lib_dir}/%{aliyunsdkvpc}-%{aliyunsdkvpc_version} %{aliyunsdkvpc_dir}
+cp %{aliyunsdkvpc_dir}/README.rst %{aliyunsdkvpc}_README.rst
+
+# fence_gce: append bundled-directory to search path
+%patch1000 -p1
+
+# python-google-api-client bundle
+pushd %{googleapiclient_dir}
+# remove egg info
+rm -rf google_api_python_client.egg-info
+# remove shebang without touching timestamp
+for lib in googleapiclient/*.py; do
+ sed '1{\@^#!/usr/bin/python@d}' $lib > $lib.new &&
+ touch -r $lib $lib.new &&
+ mv $lib.new $lib
+done
+popd
+
+# python-oauth2client bundle
+pushd %{oauth2client_dir}
+%patch1001 -p1 -b .doc
+# replace python-rsa with python-cryptography
+%patch1002 -p1
+
+# Remove the version constraint on httplib2.  From reading upstream's git log,
+# it seems the only reason they require a new version is to force python3
+# support.  That doesn't affect us on EPEL7, so we can loosen the constraint.
+sed -i 's/httplib2>=0.9.1/httplib2/' setup.py
+
+# We do not have the package for google.appengine support
+# This is removed because it breaks the docs build otherwise
+rm -f docs/source/oauth2client.contrib.appengine.rst oauth2client/appengine.py
+popd
+
+# python-httplib2 bundle
+pushd %{httplib2_dir}
+%patch1003 -p1
+%patch1004 -p1
+%patch1005 -p1
+%patch1006 -p1
+%patch1007 -p1
+popd
+
+# python-keyring bundle
+pushd %{keyring_dir}
+%patch1008 -p1
+rm -frv keyring.egg-info
+# Drop redundant shebangs.
+sed -i '1{\@^#!/usr/bin/env python@d}' keyring/cli.py
+# Drop slags from upstream of using his own versioning system.
+sed -i -e "\@use_vcs_version@s/^.*$/\tversion = \"%{version}\",/g" \
+       -e "/'hgtools'/d" setup.py
+popd
+
+# python-gflags bundle
+pushd %{gflags_dir}
+sed -i '1s|^#!/usr/bin/env python$|#!%{__python2}|' gflags2man.py
+sed -i '/^#!\/usr\/bin\/env python$/,+1 d' gflags*.py
+popd
+
+# python-uritemplate bundle
+pushd %{uritemplate_dir}
+# remove egg info
+rm -rf uritemplate.egg-info
+popd
+%endif
 
 %build
 ./autogen.sh
 %{configure} --with-agents='%{supportedagents} %{testagents}'
 CFLAGS="$(echo '%{optflags}')" make %{_smp_mflags}
 
+%ifarch x86_64
+# python-google-api-client bundle
+pushd %{googleapiclient_dir}
+%{__python2} setup.py build
+popd
+
+# python-oauth2client bundle
+pushd %{oauth2client_dir}
+%{__python2} setup.py build
+popd
+
+# python-httplib2 bundle
+pushd %{httplib2_dir}
+%{__python2} setup.py build
+popd
+
+# python-fasteners bundle
+pushd %{fasteners_dir}
+%{__python2} setup.py build
+popd
+
+# python-keyring bundle
+pushd %{keyring_dir}
+%{__python2} setup.py build
+popd
+
+# python-gflags bundle
+pushd %{gflags_dir}
+%{__python2} setup.py build
+popd
+
+# python-uritemplate bundle
+pushd %{uritemplate_dir}
+%{__python2} setup.py build
+popd
+
+# python-pycryptodome bundle
+pushd %{pycryptodome_dir}
+%{__python2} setup.py build
+popd
+
+# python-aliyun-sdk-core bundle
+pushd %{aliyunsdkcore_dir}
+%{__python2} setup.py build
+popd
+
+# python-aliyun-sdk-ecs bundle
+pushd %{aliyunsdkecs_dir}
+%{__python2} setup.py build
+popd
+
+# python-aliyun-sdk-vpc bundle
+pushd %{aliyunsdkvpc_dir}
+%{__python2} setup.py build
+popd
+%endif
+
 %install
 rm -rf %{buildroot}
 make install DESTDIR=%{buildroot}
 
+%ifarch x86_64
+# python-google-api-client bundle
+pushd %{googleapiclient_dir}
+%{__python2} setup.py install -O1 --skip-build --root %{buildroot} --install-lib /usr/lib/fence-agents/%{bundled_lib_dir}/gce
+popd
+
+# python-oauth2client bundle
+pushd %{oauth2client_dir}
+%{__python2} setup.py install -O1 --skip-build --root %{buildroot} --install-lib /usr/lib/fence-agents/%{bundled_lib_dir}/gce
+popd
+
+# python-httplib2 bundle
+pushd %{httplib2_dir}
+%{__python2} setup.py install -O1 --skip-build --root %{buildroot} --install-lib /usr/lib/fence-agents/%{bundled_lib_dir}/gce
+popd
+
+# python-fasteners bundle
+pushd %{fasteners_dir}
+%{__python2} setup.py install -O1 --skip-build --root %{buildroot} --install-lib /usr/lib/fence-agents/%{bundled_lib_dir}/gce
+popd
+
+# python-keyring bundle
+pushd %{keyring_dir}
+%{__python2} setup.py install -O1 --skip-build --root %{buildroot} --install-lib /usr/lib/fence-agents/%{bundled_lib_dir}/gce
+popd
+
+# python-gflags bundle
+pushd %{gflags_dir}
+%{__python2} setup.py install -O1 --skip-build --root %{buildroot} --install-lib /usr/lib/fence-agents/%{bundled_lib_dir}/gce
+mv %{buildroot}%{_bindir}/gflags2man.py  %{buildroot}%{_bindir}/gflags2man
+chmod +x %{buildroot}%{_bindir}/gflags2man
+popd
+
+# python-uritemplate bundle
+pushd %{uritemplate_dir}
+%{__python2} setup.py install -O1 --skip-build --root %{buildroot} --install-lib /usr/lib/fence-agents/%{bundled_lib_dir}/gce
+popd
+
+# python-pycryptodome bundle
+pushd %{pycryptodome_dir}
+%{__python2} setup.py install -O1 --skip-build --root %{buildroot} --install-lib /usr/lib/fence-agents/%{bundled_lib_dir}/aliyun
+popd
+
+# python-aliyun-sdk-core bundle
+pushd %{aliyunsdkcore_dir}
+%{__python2} setup.py install -O1 --skip-build --root %{buildroot} --install-lib /usr/lib/fence-agents/%{bundled_lib_dir}/aliyun
+popd
+
+# python-aliyun-sdk-ecs bundle
+pushd %{aliyunsdkecs_dir}
+%{__python2} setup.py install -O1 --skip-build --root %{buildroot} --install-lib /usr/lib/fence-agents/%{bundled_lib_dir}/aliyun
+popd
+
+# python-aliyun-sdk-vpc bundle
+pushd %{aliyunsdkvpc_dir}
+%{__python2} setup.py install -O1 --skip-build --root %{buildroot} --install-lib /usr/lib/fence-agents/%{bundled_lib_dir}/aliyun
+popd
+%endif
+
 ## tree fix up
-# fix libfence permissions
-chmod 0755 %{buildroot}%{_datadir}/fence/*.py
 # remove docs
 rm -rf %{buildroot}/usr/share/doc/fence-agents
 
@@ -363,12 +446,13 @@ Red Hat Fence Agents is a collection of scripts and libraries to handle remote p
 %doc doc/COPYING.* doc/COPYRIGHT doc/README.licence
 %{_datadir}/fence
 %{_datadir}/cluster
-%{_datadir}/fence/fencing.py
-%{_datadir}/fence/fencing_snmp.py
+%exclude %{_datadir}/cluster/fence_mpath_check*
 %exclude %{_datadir}/cluster/fence_scsi_check*
+%exclude %{_sbindir}/fence_tripplite_snmp
+%exclude %{_mandir}/man8/fence_tripplite_snmp.8.gz
 
 %package all
-License: GPLv2+, LGPLv2+ and ASL 2.0
+License: GPLv2+ and LGPLv2+ and ASL 2.0
 Group: System Environment/Base
 Summary: Fence agents
 Requires: %(echo "%{allfenceagents}" | sed "s/\( \|$\)/ >= %{version}-%{release}\1/g")
@@ -387,20 +471,32 @@ Obsoletes: fence-agents < 3.1.13
 Red Hat Fence Agents is a collection of all supported fence agents.
 %files all
 
-%if 0%{?fedora}
-%package alom
-License: GPLv2+ and LGPLv2+
+%ifarch x86_64
+%package aliyun
+License: GPLv2+ and LGPLv2+ and ASL 2.0 and BSD and MIT
 Group: System Environment/Base
-Summary: Fence agent for SUN ALOM
+Summary: Fence agent for Alibaba Cloud (Aliyun)
 Requires: fence-agents-common >= %{version}-%{release}
-Requires: telnet openssh-clients
+# python-pycryptodome bundle
+Provides: bundled(python-%{pycryptodome}) = %{pycryptodome_version}
+# python-aliyun-sdk-core bundle
+Provides: bundled(python-aliyun-sdk-core) = %{aliyunsdkcore_version}
+# python-aliyun-sdk-ecs bundle
+Provides: bundled(python-aliyun-sdk-ecs) = %{aliyunsdkecs_version}
+# python-aliyun-sdk-vpc bundle
+Provides: bundled(python-aliyun-sdk-vpc) = %{aliyunsdkvpc_version}
 Obsoletes: fence-agents
-%description alom
-Red Hat Fence Agents
-%files alom
+%description aliyun
+The fence-agents-aliyun package contains a fence agent for Alibaba Cloud (Aliyun) instances.
+%files aliyun
 %defattr(-,root,root,-)
-%{_sbindir}/fence_alom
-%{_mandir}/man8/fence_alom.8*
+# bundled libraries
+%doc pycryptodome_README.rst aliyun*_README*
+%license pycryptodome_LICENSE.rst
+%{_sbindir}/fence_aliyun
+%{_mandir}/man8/fence_aliyun.8*
+# bundled libraries
+/usr/lib/fence-agents/%{bundled_lib_dir}/aliyun
 %endif
 
 %package amt-ws
@@ -445,6 +541,7 @@ The fence-agents-apc-snmp package contains a fence agent for APC devices that ar
 %{_sbindir}/fence_apc_snmp
 %{_mandir}/man8/fence_apc_snmp.8*
 
+%ifarch x86_64
 %package aws
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
@@ -458,7 +555,9 @@ The fence-agents-aws package contains a fence agent for Amazon AWS instances.
 %defattr(-,root,root,-)
 %{_sbindir}/fence_aws
 %{_mandir}/man8/fence_aws.8*
+%endif
 
+%ifarch x86_64
 %package azure-arm
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
@@ -473,6 +572,7 @@ The fence-agents-azure-arm package contains a fence agent for Azure instances.
 %{_sbindir}/fence_azure_arm
 %{_mandir}/man8/fence_azure_arm.8*
 %{_datadir}/fence/azure_fence.py
+%endif
 
 %package bladecenter
 License: GPLv2+ and LGPLv2+
@@ -599,6 +699,41 @@ The fence-agents-eps package contains a fence agent for ePowerSwitch 8M+ power s
 %{_sbindir}/fence_eps
 %{_mandir}/man8/fence_eps.8*
 
+%ifarch x86_64
+%package gce
+License: GPLv2+ and LGPLv2+ and ASL 2.0 and BSD and MIT
+Group: System Environment/Base
+Summary: Fence agent for GCE (Google Cloud Engine)
+Requires: fence-agents-common >= %{version}-%{release}
+Requires: python-cryptography >= 1.7.2
+# python-google-api-client bundle
+Provides: bundled(python-google-api-client) = %{googleapiclient_version}
+# python-oauth2client bundle
+Provides: bundled(python-%{oauth2client}) = %{oauth2client_version}
+# python-httplib2 bundle
+Provides: bundled(python-%{httplib2}) = %{httplib2_version}
+# python-fasteners bundle
+Provides: bundled(python-%{fasteners}) = %{fasteners_version}
+# python-keyring bundle
+Provides: bundled(python-%{keyring}) = %{keyring_version}
+# python-uritemplate bundle
+Provides: bundled(python-%{uritemplate}) = %{uritemplate_version}
+Obsoletes: fence-agents
+%description gce
+The fence-agents-gce package contains a fence agent for GCE (Google Cloud Engine) instances.
+%files gce
+%defattr(-,root,root,-)
+# bundled libraries
+%doc %{oauth2client}_README.md %{fasteners}_README.rst %{keyring}_README.rst %{gflags}_README %{uritemplate}_README.rst
+%license %{googleapiclient}_LICENSE %{oauth2client}_LICENSE %{fasteners}_LICENSE %{uritemplate}_LICENSE*
+%{_sbindir}/fence_gce
+%{_mandir}/man8/fence_gce.8*
+# bundled libraries
+/usr/lib/fence-agents/%{bundled_lib_dir}/gce
+%exclude %{_bindir}/keyring
+%exclude %{_bindir}/gflags2man
+%endif
+
 %package heuristics-ping
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
@@ -716,6 +851,8 @@ The fence-agents-ilo-ssh package contains a fence agent for HP iLO devices that 
 %{_mandir}/man8/fence_ilo3_ssh.8*
 %{_sbindir}/fence_ilo4_ssh
 %{_mandir}/man8/fence_ilo4_ssh.8*
+%{_sbindir}/fence_ilo5_ssh
+%{_mandir}/man8/fence_ilo5_ssh.8*
 
 %package intelmodular
 License: GPLv2+ and LGPLv2+
@@ -764,6 +901,8 @@ The fence-agents-ipmilan package contains a fence agent for devices with IPMI in
 %{_mandir}/man8/fence_ilo3.8*
 %{_sbindir}/fence_ilo4
 %{_mandir}/man8/fence_ilo4.8*
+%{_sbindir}/fence_ilo5
+%{_mandir}/man8/fence_ilo5.8*
 %{_sbindir}/fence_imm
 %{_mandir}/man8/fence_imm.8*
 
@@ -779,6 +918,7 @@ The fence-agents-mpath package contains fence agent for SCSI persisent reservati
 %files mpath
 %defattr(-,root,root,-)
 %{_sbindir}/fence_mpath
+%{_datadir}/cluster/fence_mpath_check*
 %{_mandir}/man8/fence_mpath.8*
 
 %package kdump
@@ -795,22 +935,6 @@ The fence-agents-kdump package contains a fence agent for use with kdump crash r
 %{_libexecdir}/fence_kdump_send
 %{_mandir}/man8/fence_kdump.8*
 %{_mandir}/man8/fence_kdump_send.8*
-
-%if 0%{?fedora}
-%package ldom
-License: GPLv2+ and LGPLv2+
-Group: System Environment/Base
-Summary: Fence agent for Sun LDom virtual machines
-Requires: fence-agents-common >= %{version}-%{release}
-Requires: telnet openssh-clients
-Obsoletes: fence-agents
-%description ldom
-The fence-agents-ldom package contains a fence agent for Sun LDom devices that are accessed via telnet or SSH.
-%files ldom
-%defattr(-,root,root,-)
-%{_sbindir}/fence_ldom
-%{_mandir}/man8/fence_ldom.8*
-%endif
 
 %ifarch ppc64le
 %package lpar
@@ -983,22 +1107,67 @@ The fence-agents-zvm package contains a fence agent for z/VM hypervisors
 %defattr(-,root,root,-)
 %{_sbindir}/fence_zvmip
 %{_mandir}/man8/fence_zvmip.8*
+%exclude %{_sbindir}/fence_zvm
+%exclude %{_mandir}/man8/fence_zvm.8*
 %endif
 
 %changelog
-* Mon Jul 16 2018 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-86.3
+* Tue Sep  4 2018 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-11
+- fence_cisco_ucs: fix missing encode for POSTFIELDS
+  Resolves: rhbz#1625164
+
+* Thu Aug 30 2018 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-10
+- fence_aliyun: show instances names in list-action
+  Resolves: rhbz#1622229
+
+* Mon Aug 20 2018 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-9
+- Fix --version
+  Resolves: rhbz#1236395
+
+* Tue Aug 14 2018 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-8
+- fence_aliyun: add logging
+  Resolves: rhbz#1568742
+- fence_gce: add stackdriver-logging support, improve logging and
+  set default mode to cycle
+  Resolves: rhbz#1568753
+
+* Tue Jul 24 2018 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-5
+- fence_aliyun: new fence agent
+  Resolves: rhbz#1568742
+
+* Mon Jul 16 2018 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-3
 - fence_evacuate: fix evacuable tag mix issue
-  Resolves: rhbz#1600602
+  Resolves: rhbz#1549699
 
-* Thu Apr 12 2018 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-86.2
+* Thu Jun 28 2018 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-1
+- rebase to v4.2.1
+  Resolves: rhbz#1236395
+- fence_mpath: add watchdog support
+  Resolves: rhbz#1504202
+
+* Mon Jun 25 2018 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-90
+- fence_gce: new fence agent
+  Resolves: rhbz#1568753
+- fence_rhevm: dont require --ssl parameter when using --ssl-insecure
+  Resolves: rhbz#1544093
+- fence_mpath: fix preemptive abort
+  Resolves: rhbz#1556857
+- fence-agents-all: dont show manpage-tags in metadata
+  Resolves: rhbz#1553908
+- fence_scsi: dont write duplicates to .dev-file
+  Resolves: rhbz#1575973
+- fence_impilan: add iLO5-support
+  Resolves: rhbz#1579391
+
+* Thu Apr 12 2018 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-88
 - fence_azure_arm: fix subscriptionId from metadata
-  Resolves: rhbz#1566632
+  Resolves: rhbz#1566154
 
-* Wed Apr 11 2018 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-86.1
+* Tue Apr 10 2018 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-87
 - fence_azure_arm: add network-fencing
-  Resolves: rhbz#1565670
+  Resolves: rhbz#1553904
 - fence_compute/fence_evacuate: fix parameters
-  Resolves: rhbz#1565701
+  Resolves: rhbz#1559977
 
 * Wed Feb  7 2018 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.11-86
 - fence-agents-all: remove fence-agents-aws and fence-agents-azure-arm
