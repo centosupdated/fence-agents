@@ -15,7 +15,7 @@
 %global pycryptodome_dir	%{bundled_lib_dir}/aliyun/%{pycryptodome}
 # python-aliyun-sdk-core bundle
 %global aliyunsdkcore		aliyun-python-sdk-core
-%global aliyunsdkcore_version	2.8.5
+%global aliyunsdkcore_version	2.13.1
 %global aliyunsdkcore_dir	%{bundled_lib_dir}/aliyun/%{aliyunsdkcore}
 # python-aliyun-sdk-ecs bundle
 %global aliyunsdkecs		aliyun-python-sdk-ecs
@@ -29,7 +29,7 @@
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.2.1
-Release: 17%{?alphatag:.%{alphatag}}%{?dist}
+Release: 17%{?alphatag:.%{alphatag}}%{?dist}.3
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
@@ -64,8 +64,11 @@ Patch22: bz1654973-fence_vmware_soap-cleanup-sigterm.patch
 Patch23: bz1650214-fence_azure_arm-bundled.patch
 Patch24: bz1666914-1-fence_redfish.patch
 Patch25: bz1666914-2-fence_redfish-fail-invalid-cert.patch
-# bundle patches
-Patch1000: aliyun-fix-python3-print-syntax.patch
+Patch26: bz1710055-1-fence_redfish-use-ipport-parameter.patch
+Patch27: bz1710055-2-fence_redfish-ip-parameter-backward-compatibility.patch
+Patch28: bz1710066-fence_gce-fix-python3-encoding-issue.patch
+Patch29: bz1710486-fence_azure_arm-skip_shutdown.patch
+Patch30: bz1714960-fence_scsi-node-id-new-format.patch
 
 %if 0%{?fedora} || 0%{?rhel} > 7
 %global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan mpath kdump redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
@@ -169,6 +172,11 @@ BuildRequires: python3-google-api-client
 %patch23 -p1
 %patch24 -p1
 %patch25 -p1
+%patch26 -p1
+%patch27 -p1
+%patch28 -p1
+%patch29 -p1
+%patch30 -p1
 
 # prevent compilation of something that won't get used anyway
 sed -i.orig 's|FENCE_ZVM=1|FENCE_ZVM=0|' configure.ac
@@ -197,9 +205,6 @@ cp %{aliyunsdkecs_dir}/README.rst %{aliyunsdkecs}_README.rst
 tar -xzf %SOURCE4 -C %{bundled_lib_dir}
 mv %{bundled_lib_dir}/%{aliyunsdkvpc}-%{aliyunsdkvpc_version} %{aliyunsdkvpc_dir}
 cp %{aliyunsdkvpc_dir}/README.rst %{aliyunsdkvpc}_README.rst
-
-# aliyun: fix python3 print syntax
-%patch1000 -p1
 %endif
 
 %build
@@ -327,6 +332,7 @@ License: GPLv2+ and LGPLv2+ and ASL 2.0 and BSD and MIT
 Group: System Environment/Base
 Summary: Fence agent for Alibaba Cloud (Aliyun)
 Requires: fence-agents-common >= %{version}-%{release}
+Requires: python3-jmespath >= 0.9.0
 # python-pycryptodome bundle
 Provides: bundled(python-%{pycryptodome}) = %{pycryptodome_version}
 # python-aliyun-sdk-core bundle
@@ -411,7 +417,7 @@ License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 Summary: Fence agent for Azure Resource Manager
 Requires: fence-agents-common >= %{version}-%{release}
-Requires: python3-azure-sdk
+Requires: python3-azure-sdk >= 4.0.0
 BuildArch: noarch
 Obsoletes: fence-agents
 %description azure-arm
@@ -929,6 +935,22 @@ Fence agent for IBM z/VM over IP.
 %endif
 
 %changelog
+* Wed May 29 2019 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-17.3
+- fence_scsi: fix to match new node ID format
+  Resolves: rhbz#1714960
+
+* Thu May 16 2019 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-17.2
+- fence_azure_arm: use skip_shutdown feature
+  Resolves: rhbz#1710486
+
+* Wed May 15 2019 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-17.1
+- fence_gce: fix Python 3 encoding issue
+  Resolves: rhbz#1710066
+- fence_aliyun: upgrade python-aliyun-sdk-core to fix httplib issue
+  Resolves: rhbz#1710056
+- fence_redfish: use ipport parameter
+  Resolves: rhbz#1710055
+
 * Fri Feb  8 2019 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-17
 - fence-agents-vmware-soap: add missing python3-requests dependency
   Resolves: rhbz#1591502
