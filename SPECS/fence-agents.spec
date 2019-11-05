@@ -29,7 +29,7 @@
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.2.1
-Release: 17%{?alphatag:.%{alphatag}}%{?dist}.3
+Release: 30%{?alphatag:.%{alphatag}}%{?dist}
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
@@ -64,11 +64,19 @@ Patch22: bz1654973-fence_vmware_soap-cleanup-sigterm.patch
 Patch23: bz1650214-fence_azure_arm-bundled.patch
 Patch24: bz1666914-1-fence_redfish.patch
 Patch25: bz1666914-2-fence_redfish-fail-invalid-cert.patch
-Patch26: bz1710055-1-fence_redfish-use-ipport-parameter.patch
-Patch27: bz1710055-2-fence_redfish-ip-parameter-backward-compatibility.patch
-Patch28: bz1710066-fence_gce-fix-python3-encoding-issue.patch
-Patch29: bz1710486-fence_azure_arm-skip_shutdown.patch
-Patch30: bz1714960-fence_scsi-node-id-new-format.patch
+Patch26: bz1677327-1-fence_redfish-use-ipport-parameter.patch
+Patch27: bz1677327-2-fence_redfish-ip-parameter-backward-compatibility.patch
+Patch28: bz1696584-fence_gce-fix-python3-encoding-issue.patch
+Patch29: bz1709926-fence_mpath-fix-watchdog-hardreboot.patch
+Patch30: bz1709780-fence_rhevm-RHEV-v4-API-support.patch
+Patch31: bz1712263-fence_rhevm-1-use-UTF8-encoding.patch
+Patch32: bz1712263-fence_rhevm-2-fix-debug-encoding-issues.patch
+Patch33: bz1700546-fence_azure_arm-skip_shutdown.patch
+Patch34: bz1704228-fence_redfish-full-redfish-spec-compliance.patch
+Patch35: bz1714458-fence_scsi-node-id-new-format.patch
+Patch36: bz1720198-fence_scsi-watchdog-fix-retry-failing-on-first-try.patch
+Patch37: bz1732773-fence_vmware_rest-fix-keyerror-suspended-vms.patch
+Patch38: bz1748443-fence_zvmip-python3-fixes.patch
 
 %if 0%{?fedora} || 0%{?rhel} > 7
 %global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan mpath kdump redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
@@ -176,7 +184,15 @@ BuildRequires: python3-google-api-client
 %patch27 -p1
 %patch28 -p1
 %patch29 -p1
-%patch30 -p1
+%patch30 -p1 -F2
+%patch31 -p1 -F2
+%patch32 -p1
+%patch33 -p1
+%patch34 -p1
+%patch35 -p1
+%patch36 -p1 -F1
+%patch37 -p1
+%patch38 -p1
 
 # prevent compilation of something that won't get used anyway
 sed -i.orig 's|FENCE_ZVM=1|FENCE_ZVM=0|' configure.ac
@@ -417,7 +433,7 @@ License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 Summary: Fence agent for Azure Resource Manager
 Requires: fence-agents-common >= %{version}-%{release}
-Requires: python3-azure-sdk >= 4.0.0
+Requires: python3-azure-sdk >= 4.0.0-9
 BuildArch: noarch
 Obsoletes: fence-agents
 %description azure-arm
@@ -779,6 +795,7 @@ Fence agent for SCSI persistent reservation over
 Device Mapper Multipath.
 %files mpath
 %{_sbindir}/fence_mpath
+%{_datadir}/cluster/fence_mpath_check*
 %{_mandir}/man8/fence_mpath.8*
 
 %package redfish
@@ -935,21 +952,53 @@ Fence agent for IBM z/VM over IP.
 %endif
 
 %changelog
-* Wed May 29 2019 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-17.3
+* Fri Sep  6 2019 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-30
+- fence_zvmip: fix Python 3 issues
+  Resolves: rhbz#1748443
+
+* Thu Jul 25 2019 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-29
+- fence_vmware_rest: fix KeyError issue for suspended VMs
+  Resolves: rhbz#1732773
+
+* Wed Jul 24 2019 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-28
+- fence_mpath: fix watchdog hardreboot
+  Resolves: rhbz#1709926
+
+* Thu Jun 13 2019 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-27
+- fence_scsi watchdog: fix failing on first try when using retry
+  Resolves: rhbz#1720198
+
+* Tue May 28 2019 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-25
+- fence_redfish: add header for full Redfish spec compliance
+  Resolves: rhbz#1704228
 - fence_scsi: fix to match new node ID format
-  Resolves: rhbz#1714960
+  Resolves: rhbz#1714458
 
-* Thu May 16 2019 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-17.2
+* Thu May 23 2019 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-24
 - fence_azure_arm: use skip_shutdown feature
-  Resolves: rhbz#1710486
+  Resolves: rhbz#1700546
 
-* Wed May 15 2019 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-17.1
+* Tue May 21 2019 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-23
+- fence_rhevm: add RHEV v4 API support and auto-detection
+  Resolves: rhbz#1709780
+- fence_rhevm: fix encoding issues
+  Resolves: rhbz#1712263
+
+* Fri Apr  5 2019 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-22
 - fence_gce: fix Python 3 encoding issue
-  Resolves: rhbz#1710066
+  Resolves: rhbz#1696584
+
+* Mon Apr  1 2019 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-21
+- Add CI gating tests
+  Resolves: rhbz#1682125
+
+* Fri Mar 22 2019 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-20
 - fence_aliyun: upgrade python-aliyun-sdk-core to fix httplib issue
-  Resolves: rhbz#1710056
+  Resolves: rhbz#1677945
+
+* Tue Mar 19 2019 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-18
 - fence_redfish: use ipport parameter
-  Resolves: rhbz#1710055
+  Resolves: rhbz#1677327
 
 * Fri Feb  8 2019 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-17
 - fence-agents-vmware-soap: add missing python3-requests dependency
