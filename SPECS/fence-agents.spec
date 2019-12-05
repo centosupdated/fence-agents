@@ -29,7 +29,7 @@
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.2.1
-Release: 30%{?alphatag:.%{alphatag}}%{?dist}
+Release: 30%{?alphatag:.%{alphatag}}%{?dist}.1
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
@@ -77,6 +77,7 @@ Patch35: bz1714458-fence_scsi-node-id-new-format.patch
 Patch36: bz1720198-fence_scsi-watchdog-fix-retry-failing-on-first-try.patch
 Patch37: bz1732773-fence_vmware_rest-fix-keyerror-suspended-vms.patch
 Patch38: bz1748443-fence_zvmip-python3-fixes.patch
+Patch39: bz1762432-fence_compute-disable-service-after-force-down.patch
 
 %if 0%{?fedora} || 0%{?rhel} > 7
 %global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan mpath kdump redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
@@ -193,6 +194,7 @@ BuildRequires: python3-google-api-client
 %patch36 -p1 -F1
 %patch37 -p1
 %patch38 -p1
+%patch39 -p1
 
 # prevent compilation of something that won't get used anyway
 sed -i.orig 's|FENCE_ZVM=1|FENCE_ZVM=0|' configure.ac
@@ -952,6 +954,10 @@ Fence agent for IBM z/VM over IP.
 %endif
 
 %changelog
+* Thu Oct 17 2019 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-30.1
+- fence_compute: disable service after force-down
+  Resolves: rhbz#1762432
+
 * Fri Sep  6 2019 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-30
 - fence_zvmip: fix Python 3 issues
   Resolves: rhbz#1748443
