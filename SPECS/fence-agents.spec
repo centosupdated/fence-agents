@@ -29,7 +29,7 @@
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.2.1
-Release: 41%{?alphatag:.%{alphatag}}%{?dist}
+Release: 44%{?alphatag:.%{alphatag}}%{?dist}
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
@@ -95,14 +95,17 @@ Patch53: bz1781357-fence_aws-improve-logging-and-metadata-usage-text.patch
 Patch54: bz1753228-fence_mpath-1-add-plug-parameter-support.patch
 Patch55: bz1753228-fence_mpath-2-fix-plug-parameter-issues.patch
 Patch56: bz1798641-fence_mpath-fix-reserve-parameter-typo.patch
+Patch57: bz1810457-fence_aws-improve-parameter-logic.patch
+Patch58: bz1816203-fence_aws-1-fix-race-condition.patch
+Patch59: bz1816203-fence_aws-2-fix-python3-encoding.patch
 
 %if 0%{?fedora} || 0%{?rhel} > 7
-%global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan mpath kdump redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
+%global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump lpar mpath redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
 %ifarch x86_64
 %global testagents virsh heuristics_ping aliyun aws azure_arm gce
 %endif
 %ifarch ppc64le
-%global testagents virsh lpar heuristics_ping
+%global testagents virsh heuristics_ping
 %endif
 %ifarch s390x
 %global testagents virsh zvm heuristics_ping
@@ -229,6 +232,9 @@ BuildRequires: python3-google-api-client
 %patch54 -p1
 %patch55 -p1
 %patch56 -p1
+%patch57 -p1
+%patch58 -p1
+%patch59 -p1
 
 # prevent compilation of something that won't get used anyway
 sed -i.orig 's|FENCE_ZVM=1|FENCE_ZVM=0|' configure.ac
@@ -827,7 +833,6 @@ Fence agent for use with kdump crash recovery service.
 %{_mandir}/man8/fence_kdump.8*
 %{_mandir}/man8/fence_kdump_send.8*
 
-%ifarch ppc64le
 %package lpar
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
@@ -841,7 +846,6 @@ Fence agent for IBM LPAR devices that are accessed via telnet or SSH.
 %files lpar
 %{_sbindir}/fence_lpar
 %{_mandir}/man8/fence_lpar.8*
-%endif
 
 %package mpath
 License: GPLv2+ and LGPLv2+
@@ -1022,6 +1026,18 @@ Fence agent for IBM z/VM over IP.
 %endif
 
 %changelog
+* Tue Mar 24 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-44
+- fence_aws: fix possible race condition
+
+  Resolves: rhbz#1816203
+
+* Fri Mar 13 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-42
+- fence-agents-lpar: build on non-ppc64le arch's
+  Resolves: rhbz#1804907
+- fence_aws: improve parameter logic to allow setting region parameter
+  while using credentials from ~/.aws/config
+  Resolves: rhbz#1810457
+
 * Thu Feb 13 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-41
 - fence_mpath: add plug parameter support to be able to use pcmk_host_map
   Resolves: rhbz#1753228
