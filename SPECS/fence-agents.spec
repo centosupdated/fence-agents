@@ -29,7 +29,7 @@
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.2.1
-Release: 30%{?alphatag:.%{alphatag}}%{?dist}.1
+Release: 41%{?alphatag:.%{alphatag}}%{?dist}
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
@@ -77,7 +77,24 @@ Patch35: bz1714458-fence_scsi-node-id-new-format.patch
 Patch36: bz1720198-fence_scsi-watchdog-fix-retry-failing-on-first-try.patch
 Patch37: bz1732773-fence_vmware_rest-fix-keyerror-suspended-vms.patch
 Patch38: bz1748443-fence_zvmip-python3-fixes.patch
-Patch39: bz1762432-fence_compute-disable-service-after-force-down.patch
+Patch39: bz1732766-fence_aliyun-1-add-RAM-role.patch
+Patch40: bz1732766-fence_aliyun-2-import-EcsRamRoleCredential.patch
+Patch41: bz1734811-fence_iloX_ssh-monitor-timeout-warning.patch
+Patch42: bz1751704-fence_mpath-fix-watchdog-trigger-multipath-disconnect.patch
+Patch43: bz1760213-fence_compute-disable-service-after-force-down.patch
+Patch44: bz1760201-fence_compute-fence_evacuate-1-fix-region_name-type.patch
+Patch45: bz1760224-fence_vmware_rest-improve-logging.patch
+Patch46: bz1760201-fence_compute-fence_evacuate-2-fix-project-shortopt.patch
+Patch47: bz1769783-fencing-improve-stdin-quote-parsing.patch
+Patch48: bz1763674-fence_rhevm-add-cookie-support.patch
+Patch49: bz1773890-fence_scsi-add-hash-key-value-support.patch
+Patch50: bz1774458-fence_sbd-stderr-support.patch
+Patch51: bz1771594-1-fencing-inetX_only-SSH-fence_zvmip.patch
+Patch52: bz1771594-2-fence_redfish-fence_vmware_soap-suppress-warning.patch
+Patch53: bz1781357-fence_aws-improve-logging-and-metadata-usage-text.patch
+Patch54: bz1753228-fence_mpath-1-add-plug-parameter-support.patch
+Patch55: bz1753228-fence_mpath-2-fix-plug-parameter-issues.patch
+Patch56: bz1798641-fence_mpath-fix-reserve-parameter-typo.patch
 
 %if 0%{?fedora} || 0%{?rhel} > 7
 %global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan mpath kdump redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
@@ -195,6 +212,23 @@ BuildRequires: python3-google-api-client
 %patch37 -p1
 %patch38 -p1
 %patch39 -p1
+%patch40 -p1 -F2
+%patch41 -p1
+%patch42 -p1
+%patch43 -p1
+%patch44 -p1
+%patch45 -p1
+%patch46 -p1
+%patch47 -p1
+%patch48 -p1 -F1
+%patch49 -p1
+%patch50 -p1
+%patch51 -p1
+%patch52 -p1
+%patch53 -p1
+%patch54 -p1
+%patch55 -p1
+%patch56 -p1
 
 # prevent compilation of something that won't get used anyway
 sed -i.orig 's|FENCE_ZVM=1|FENCE_ZVM=0|' configure.ac
@@ -334,8 +368,8 @@ Requires: fence-agents-lpar >= %{version}-%{release}
 %ifarch s390x
 Requires: fence-agents-zvm >= %{version}-%{release}
 %endif
-Provides: fence-agents >= %{version}-%{release}
-Obsoletes: fence-agents < 3.1.13
+Provides: %{name} >= %{version}-%{release}
+Obsoletes: %{name} < %{version}-%{release}
 %description all
 A collection of executables to handle isolation ("fencing") of possibly
 misbehaving hosts by the means of remote power management, blocking
@@ -359,7 +393,7 @@ Provides: bundled(python-aliyun-sdk-core) = %{aliyunsdkcore_version}
 Provides: bundled(python-aliyun-sdk-ecs) = %{aliyunsdkecs_version}
 # python-aliyun-sdk-vpc bundle
 Provides: bundled(python-aliyun-sdk-vpc) = %{aliyunsdkvpc_version}
-Obsoletes: fence-agents
+Obsoletes: %{name} < %{version}-%{release}
 %description aliyun
 The fence-agents-aliyun package contains a fence agent for Alibaba Cloud (Aliyun) instances.
 %files aliyun
@@ -379,6 +413,7 @@ Group: System Environment/Base
 Summary: Fence agent for Intel AMT (WS-Man) devices
 Requires: fence-agents-common >= %{version}-%{release}
 Requires: openwsman-python3
+Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
 %description amt-ws
 The fence-agents-amt-ws package contains a fence agent for AMT (WS-Man) devices.
@@ -393,6 +428,7 @@ Group: System Environment/Base
 Summary: Fence agent for APC devices
 Requires: telnet openssh-clients
 Requires: fence-agents-common >= %{version}-%{release}
+Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
 %description apc
 Fence agent for APC devices that are accessed via telnet or SSH.
@@ -406,6 +442,7 @@ Group: System Environment/Base
 Summary: Fence agents for APC devices (SNMP)
 Requires: net-snmp-utils
 Requires: fence-agents-common >= %{version}-%{release}
+Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
 %description apc-snmp
 Fence agents for APC devices that are accessed via the SNMP protocol.
@@ -420,8 +457,8 @@ Group: System Environment/Base
 Summary: Fence agent for Amazon AWS
 Requires: fence-agents-common >= %{version}-%{release}
 Requires: python3-boto3
+Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
-Obsoletes: fence-agents
 %description aws
 Fence agent for Amazon AWS instances.
 %files aws
@@ -436,8 +473,8 @@ Group: System Environment/Base
 Summary: Fence agent for Azure Resource Manager
 Requires: fence-agents-common >= %{version}-%{release}
 Requires: python3-azure-sdk >= 4.0.0-9
+Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
-Obsoletes: fence-agents
 %description azure-arm
 Fence agent for Azure Resource Manager instances.
 %files azure-arm
@@ -453,6 +490,7 @@ Group: System Environment/Base
 Summary: Fence agent for IBM BladeCenter
 Requires: telnet openssh-clients
 Requires: fence-agents-common >= %{version}-%{release}
+Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
 %description bladecenter
 Fence agent for IBM BladeCenter devices that are accessed
@@ -467,6 +505,7 @@ Group: System Environment/Base
 Summary: Fence agent for Brocade switches
 Requires: telnet openssh-clients
 Requires: fence-agents-common >= %{version}-%{release}
+Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
 %description brocade
 Fence agent for Brocade devices that are accessed via telnet or SSH.
@@ -480,6 +519,7 @@ Group: System Environment/Base
 Summary: Fence agent for Cisco MDS 9000 series
 Requires: net-snmp-utils
 Requires: fence-agents-common >= %{version}-%{release}
+Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
 %description cisco-mds
 Fence agent for Cisco MDS 9000 series devices that are accessed
@@ -494,6 +534,7 @@ Group: System Environment/Base
 Summary: Fence agent for Cisco UCS series
 Requires: python3-pycurl
 Requires: fence-agents-common >= %{version}-%{release}
+Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
 %description cisco-ucs
 Fence agent for Cisco UCS series devices that are accessed
@@ -508,6 +549,7 @@ Group: System Environment/Base
 Summary: Fence agent for Nova compute nodes
 Requires: python3-requests
 Requires: fence-agents-common >= %{version}-%{release}
+Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
 %description compute
 Fence agent for Nova compute nodes.
@@ -523,6 +565,7 @@ Group: System Environment/Base
 Summary: Fence agent for Dell DRAC 5
 Requires: telnet openssh-clients
 Requires: fence-agents-common >= %{version}-%{release}
+Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
 %description drac5
 Fence agent for Dell DRAC 5 series devices that are accessed
@@ -537,6 +580,7 @@ Group: System Environment/Base
 Summary: Fence agent for Eaton network power switches
 Requires: net-snmp-utils
 Requires: fence-agents-common >= %{version}-%{release}
+Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
 %description eaton-snmp
 Fence agent for Eaton network power switches that are accessed
@@ -550,6 +594,7 @@ License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 Summary: Fence agent for Emerson devices (SNMP)
 Requires: fence-agents-common >= %{version}-%{release}
+Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
 %description emerson
 Fence agent for Emerson devices that are accessed via
@@ -563,6 +608,7 @@ License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 Summary: Fence agent for ePowerSwitch 8M+ power switches
 Requires: fence-agents-common >= %{version}-%{release}
+Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
 %description eps
 Fence agent for ePowerSwitch 8M+ power switches that are accessed
@@ -578,8 +624,8 @@ Group: System Environment/Base
 Summary: Fence agent for GCE (Google Cloud Engine)
 Requires: fence-agents-common >= %{version}-%{release}
 Requires: python3-google-api-client
+Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
-Obsoletes: fence-agents
 %description gce
 Fence agent for GCE (Google Cloud Engine) instances.
 %files gce
@@ -592,8 +638,8 @@ License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 Summary: Pseudo fence agent to affect other agents based on ping-heuristics
 Requires: fence-agents-common >= %{version}-%{release}
+Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
-Obsoletes: fence-agents
 %description heuristics-ping
 Fence pseudo agent used to affect other agents based on
 ping-heuristics.
@@ -607,6 +653,7 @@ Group: System Environment/Base
 Summary: Fence agent for HP BladeSystem devices
 Requires: telnet openssh-clients
 Requires: fence-agents-common >= %{version}-%{release}
+Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
 %description hpblade
 Fence agent for HP BladeSystem devices that are accessed via telnet
@@ -621,6 +668,7 @@ Group: System Environment/Base
 Summary: Fence agent for IBM BladeCenter
 Requires: net-snmp-utils
 Requires: fence-agents-common >= %{version}-%{release}
+Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
 %description ibmblade
 Fence agent for IBM BladeCenter devices that are accessed
@@ -635,6 +683,7 @@ Group: System Environment/Base
 Summary: Fence agent for devices with IF-MIB interfaces
 Requires: net-snmp-utils
 Requires: fence-agents-common >= %{version}-%{release}
+Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
 %description ifmib
 Fence agent for IF-MIB interfaces that are accessed via
@@ -649,6 +698,7 @@ Group: System Environment/Base
 Summary: Fence agents for HP iLO2 devices
 Requires: gnutls-utils
 Requires: fence-agents-common >= %{version}-%{release}
+Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
 %description ilo2
 Fence agents for HP iLO2 devices that are accessed via
@@ -665,6 +715,7 @@ Group: System Environment/Base
 Summary: Fence agent for HP iLO Moonshot devices
 Requires: telnet openssh-clients
 Requires: fence-agents-common >= %{version}-%{release}
+Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
 %description ilo-moonshot
 Fence agent for HP iLO Moonshot devices that are accessed
@@ -679,6 +730,7 @@ Group: System Environment/Base
 Summary: Fence agent for HP iLO MP devices
 Requires: telnet openssh-clients
 Requires: fence-agents-common >= %{version}-%{release}
+Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
 %description ilo-mp
 Fence agent for HP iLO MP devices that are accessed via telnet or SSH.
@@ -692,6 +744,7 @@ Group: System Environment/Base
 Summary: Fence agents for HP iLO devices over SSH
 Requires: openssh-clients
 Requires: fence-agents-common >= %{version}-%{release}
+Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
 %description ilo-ssh
 Fence agents for HP iLO devices that are accessed via telnet or SSH.
@@ -711,6 +764,7 @@ Group: System Environment/Base
 Summary: Fence agent for devices with Intel Modular interfaces
 Requires: net-snmp-utils
 Requires: fence-agents-common >= %{version}-%{release}
+Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
 %description intelmodular
 Fence agent for Intel Modular interfaces that are accessed
@@ -725,6 +779,7 @@ Group: System Environment/Base
 Summary: Fence agent for IBM iPDU network power switches
 Requires: net-snmp-utils
 Requires: fence-agents-common >= %{version}-%{release}
+Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
 %description ipdu
 Fence agent for IBM iPDU network power switches that are accessed
@@ -739,6 +794,7 @@ Group: System Environment/Base
 Summary: Fence agents for devices with IPMI interface
 Requires: /usr/bin/ipmitool
 Requires: fence-agents-common >= %{version}-%{release}
+Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
 %description ipmilan
 Fence agents for devices with IPMI interface.
@@ -761,6 +817,7 @@ License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 Summary: Fence agent for use with kdump crash recovery service
 Requires: fence-agents-common >= %{version}-%{release}
+Obsoletes: %{name} < %{version}-%{release}
 # this cannot be noarch since it's compiled
 %description kdump
 Fence agent for use with kdump crash recovery service.
@@ -777,6 +834,7 @@ Group: System Environment/Base
 Summary: Fence agent for IBM LPAR
 Requires: telnet openssh-clients
 Requires: fence-agents-common >= %{version}-%{release}
+Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
 %description lpar
 Fence agent for IBM LPAR devices that are accessed via telnet or SSH.
@@ -791,6 +849,7 @@ Group: System Environment/Base
 Summary: Fence agent for reservations over Device Mapper Multipath
 Requires: device-mapper-multipath
 Requires: fence-agents-common >= %{version}-%{release}
+Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
 %description mpath
 Fence agent for SCSI persistent reservation over
@@ -806,7 +865,7 @@ Group: System Environment/Base
 Summary: Fence agent for Redfish
 Requires: fence-agents-common >= %{version}-%{release}
 Requires: python3-requests
-Obsoletes: fence-agents
+Obsoletes: %{name} < %{version}-%{release}
 %description redfish
 The fence-agents-redfish package contains a fence agent for Redfish
 %files redfish
@@ -819,6 +878,7 @@ License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 Summary: Fence agent for RHEV-M
 Requires: fence-agents-common >= %{version}-%{release}
+Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
 %description rhevm
 Fence agent for RHEV-M via REST API.
@@ -833,6 +893,7 @@ Group: System Environment/Base
 Summary: Fence agent for IBM RSA II
 Requires: telnet openssh-clients
 Requires: fence-agents-common >= %{version}-%{release}
+Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
 %description rsa
 Fence agent for IBM RSA II devices that are accessed
@@ -848,6 +909,7 @@ Group: System Environment/Base
 Summary: Fence agent for Fujitsu RSB
 Requires: telnet openssh-clients
 Requires: fence-agents-common >= %{version}-%{release}
+Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
 %description rsb
 Fence agent for Fujitsu RSB devices that are accessed
@@ -863,6 +925,7 @@ Group: System Environment/Base
 Summary: Fence agent for SBD (storage-based death)
 Requires: sbd
 Requires: fence-agents-common >= %{version}-%{release}
+Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
 %description sbd
 Fence agent for SBD (storage-based death).
@@ -877,6 +940,7 @@ Group: System Environment/Base
 Summary: Fence agent for SCSI persistent reservations
 Requires: sg3_utils
 Requires: fence-agents-common >= %{version}-%{release}
+Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
 %description scsi
 Fence agent for SCSI persistent reservations.
@@ -892,6 +956,7 @@ Group: System Environment/Base
 Summary: Fence agent for virtual machines based on libvirt
 Requires: openssh-clients /usr/bin/virsh
 Requires: fence-agents-common >= %{version}-%{release}
+Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
 %description virsh
 Fence agent for virtual machines that are accessed via SSH.
@@ -904,8 +969,8 @@ License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 Summary: Fence agent for VMWare with REST API
 Requires: fence-agents-common >= %{version}-%{release}
+Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
-Obsoletes: fence-agents
 %description vmware-rest
 Fence agent for VMWare with REST API.
 %files vmware-rest
@@ -918,6 +983,7 @@ Group: System Environment/Base
 Summary: Fence agent for VMWare with SOAP API v4.1+
 Requires: python3-suds python3-requests
 Requires: fence-agents-common >= %{version}-%{release}
+Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
 %description vmware-soap
 Fence agent for VMWare with SOAP API v4.1+.
@@ -931,6 +997,7 @@ Group: System Environment/Base
 Summary: Fence agent for WTI Network power switches
 Requires: telnet openssh-clients
 Requires: fence-agents-common >= %{version}-%{release}
+Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
 %description wti
 Fence agent for WTI network power switches that are accessed
@@ -945,6 +1012,7 @@ License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 Summary: Fence agent for IBM z/VM over IP
 Requires: fence-agents-common >= %{version}-%{release}
+Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
 %description zvm
 Fence agent for IBM z/VM over IP.
@@ -954,9 +1022,56 @@ Fence agent for IBM z/VM over IP.
 %endif
 
 %changelog
-* Thu Oct 17 2019 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-30.1
+* Thu Feb 13 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-41
+- fence_mpath: add plug parameter support to be able to use pcmk_host_map
+  Resolves: rhbz#1753228
+- fence_mpath: fix --reserve parameter typo
+  Resolves: rhbz#1798641
+
+* Fri Jan 31 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-40
+- fence_aws: improve logging and metadata/usage text
+  Resolves: rhbz#1781357
+
+* Tue Nov 26 2019 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-39
+- fencing: only use inetX_only parameters for SSH based agents and
+  fence_zvmip
+  Resolves: rhbz#1771594
+
+* Wed Nov 20 2019 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-38
+- fence_sbd: add stderr support
+  Resolves: rhbz#1774458
+
+* Tue Nov 19 2019 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-37
+- fence_scsi: add hash key-value support
+  Resolves: rhbz#1773890
+
+* Wed Nov 13 2019 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-35
+- fence_rhevm: add cookie support
+  Resolves: rhbz#1763674
+
+* Thu Nov  7 2019 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-34
+- fence_compute/fence_evacuate: fix region_name content type and
+  project shortopt in usage text and project-domain shortopt
+  Resolves: rhbz#1760201
+- fencing: improve stdin quote parsing
+  Resolves: rhbz#1769783
+
+* Fri Oct 18 2019 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-33
+- fence_vmware_rest: improve logging
+  Resolves: rhbz#1760224
+
+* Wed Oct 16 2019 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-32
 - fence_compute: disable service after force-down
-  Resolves: rhbz#1762432
+  Resolves: rhbz#1760213
+
+* Thu Oct  3 2019 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-31
+- fence_aliyun: add RAM role support
+  Resolves: rhbz#1732766
+- fence_ilo4_ssh/fence_ilo5_ssh: add monitor timeout warning
+  Resolves: rhbz#1734811
+- fence_mpath: fix watchdog reboot not triggered when multipath
+  disconnected
+  Resolves: rhbz#1751704
 
 * Fri Sep  6 2019 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-30
 - fence_zvmip: fix Python 3 issues
