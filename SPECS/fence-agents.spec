@@ -29,7 +29,7 @@
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.2.1
-Release: 45%{?alphatag:.%{alphatag}}%{?dist}
+Release: 49%{?alphatag:.%{alphatag}}%{?dist}
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
@@ -99,7 +99,13 @@ Patch57: bz1810457-fence_aws-improve-parameter-logic.patch
 Patch58: bz1816203-fence_aws-1-fix-race-condition.patch
 Patch59: bz1816203-fence_aws-2-fix-python3-encoding.patch
 Patch60: bz1827559-fence_vmware_rest-improve-exception-handling.patch
-Patch61: bz1827652-fence_vmware_rest-add-filter-parameter.patch
+Patch61: bz1827652-fence_vmware_rest-1-add-filter-parameter.patch
+Patch62: bz1827652-fence_vmware_rest-2-fix-1000-VM-monitor-error.patch
+Patch63: bz1830776-fence_compute-fence_evacuate-fix-insecure-parameter.patch
+Patch64: bz1750596-fence_scsi-add-readonly-parameter.patch
+Patch65: bz1793739-fence_vmware_rest-1-fix-encoding.patch
+Patch66: bz1793739-fence_vmware_rest-2-support-utf-8-vm-names.patch
+Patch67: bz1839776-fence_aws-catch-connectionerror.patch
 
 %if 0%{?fedora} || 0%{?rhel} > 7
 %global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump lpar mpath redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
@@ -239,6 +245,12 @@ BuildRequires: python3-google-api-client
 %patch59 -p1
 %patch60 -p1 -F1
 %patch61 -p1
+%patch62 -p1
+%patch63 -p1
+%patch64 -p1
+%patch65 -p1 -F1
+%patch66 -p1
+%patch67 -p1
 
 # prevent compilation of something that won't get used anyway
 sed -i.orig 's|FENCE_ZVM=1|FENCE_ZVM=0|' configure.ac
@@ -1030,11 +1042,26 @@ Fence agent for IBM z/VM over IP.
 %endif
 
 %changelog
+* Wed May 27 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-49
+- fence_aws: improve logging by catching ConnectionError exception
+  Resolves: rhbz#1839776
+
+* Wed May 20 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-48
+- fence_vmware_rest: fix encoding issues
+  Resolves: rhbz#1793739
+
+* Fri May 15 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-47
+- fence_vmware_rest: add filter parameter to avoid 1000 VM API limit
+  and avoid failing when hitting it during the monitor-action
+  Resolves: rhbz#1827652
+- fence_compute/fence_evacuate: fix --insecure parameter
+  Resolves: rhbz#1830776
+- fence_scsi: add readonly parameter
+  Resolves: rhbz#1750596
+
 * Tue Apr 28 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-45
 - fence_vmware_rest: improve exception handling
   Resolves: rhbz#1827559
-- fence_vmware_rest: add filter parameter to avoid 1000 VM API limit
-  Resolves: rhbz#1827652
 
 * Tue Mar 24 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-44
 - fence_aws: fix possible race condition
