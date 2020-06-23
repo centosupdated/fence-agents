@@ -66,7 +66,7 @@
 Name: fence-agents
 Summary: Fence Agents for Red Hat Cluster
 Version: 4.2.1
-Release: 30%{?alphatag:.%{alphatag}}%{?dist}
+Release: 30%{?alphatag:.%{alphatag}}%{?dist}.1
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
@@ -122,6 +122,8 @@ Patch36: bz1753229-fence_mpath-1-add-plug-parameter-support.patch
 Patch37: bz1753229-fence_mpath-2-fix-plug-parameter-issues.patch
 Patch38: bz1722004-1-fencing-inetX_only-SSH-fence_zvmip.patch
 Patch39: bz1722004-2-fence_redfish-fence_vmware_soap-suppress-warning.patch
+Patch40: bz1834193-1-fence_aws-improve-parameter-logic.patch
+Patch41: bz1834193-2-fence_aws-fix-race-condition.patch
 # bundle patches
 Patch1000: bz1568753-4-fence_gce-bundled-libs.patch
 Patch1001: bz1568753-5-%{oauth2client}-docs-build-fix.patch
@@ -211,6 +213,8 @@ BuildRequires:  python-six >= 1.6.1
 %patch37 -p1
 %patch38 -p1
 %patch39 -p1
+%patch40 -p1
+%patch41 -p1
 
 %ifarch x86_64
 # bundles
@@ -1172,6 +1176,10 @@ The fence-agents-zvm package contains a fence agent for z/VM hypervisors
 %endif
 
 %changelog
+* Tue May 12 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-30.1
+- fence_aws: fix possible race condition
+  Resolves: rhbz#1834193
+
 * Tue Nov 26 2019 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-30
 - fencing: only use inetX_only parameters for SSH based agents and
   fence_zvmip
