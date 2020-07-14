@@ -29,7 +29,7 @@
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.2.1
-Release: 49%{?alphatag:.%{alphatag}}%{?dist}
+Release: 51%{?alphatag:.%{alphatag}}%{?dist}
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
@@ -106,6 +106,8 @@ Patch64: bz1750596-fence_scsi-add-readonly-parameter.patch
 Patch65: bz1793739-fence_vmware_rest-1-fix-encoding.patch
 Patch66: bz1793739-fence_vmware_rest-2-support-utf-8-vm-names.patch
 Patch67: bz1839776-fence_aws-catch-connectionerror.patch
+Patch68: bz1796654-fence_vmware_soap-log-exception-message-for-SSLError.patch
+Patch69: bz1793739-fence_vmware_rest-3-fix-encode-issue.patch
 
 %if 0%{?fedora} || 0%{?rhel} > 7
 %global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump lpar mpath redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
@@ -251,6 +253,8 @@ BuildRequires: python3-google-api-client
 %patch65 -p1 -F1
 %patch66 -p1
 %patch67 -p1
+%patch68 -p1
+%patch69 -p1
 
 # prevent compilation of something that won't get used anyway
 sed -i.orig 's|FENCE_ZVM=1|FENCE_ZVM=0|' configure.ac
@@ -1042,13 +1046,17 @@ Fence agent for IBM z/VM over IP.
 %endif
 
 %changelog
+* Thu Jul  2 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-51
+- fence_vmware_rest: fix encoding issues
+  Resolves: rhbz#1793739
+
+* Thu Jun 11 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-50
+- fence_vmware_soap: log exception message for SSLError exception
+  Resolves: rhbz#1796654
+
 * Wed May 27 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-49
 - fence_aws: improve logging by catching ConnectionError exception
   Resolves: rhbz#1839776
-
-* Wed May 20 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-48
-- fence_vmware_rest: fix encoding issues
-  Resolves: rhbz#1793739
 
 * Fri May 15 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-47
 - fence_vmware_rest: add filter parameter to avoid 1000 VM API limit
