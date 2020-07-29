@@ -29,7 +29,7 @@
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.2.1
-Release: 51%{?alphatag:.%{alphatag}}%{?dist}
+Release: 52%{?alphatag:.%{alphatag}}%{?dist}
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
@@ -108,6 +108,7 @@ Patch66: bz1793739-fence_vmware_rest-2-support-utf-8-vm-names.patch
 Patch67: bz1839776-fence_aws-catch-connectionerror.patch
 Patch68: bz1796654-fence_vmware_soap-log-exception-message-for-SSLError.patch
 Patch69: bz1793739-fence_vmware_rest-3-fix-encode-issue.patch
+Patch70: bz1860544-fence_lpar-fix-long-user-host-issue.patch
 
 %if 0%{?fedora} || 0%{?rhel} > 7
 %global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump lpar mpath redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
@@ -255,6 +256,7 @@ BuildRequires: python3-google-api-client
 %patch67 -p1
 %patch68 -p1
 %patch69 -p1
+%patch70 -p1
 
 # prevent compilation of something that won't get used anyway
 sed -i.orig 's|FENCE_ZVM=1|FENCE_ZVM=0|' configure.ac
@@ -1046,6 +1048,12 @@ Fence agent for IBM z/VM over IP.
 %endif
 
 %changelog
+* Tue Jul 28 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-52
+- fence_lpar: fix issue with long username, hostname, etc not
+  working when the command run by the agent exceeds 80 characters
+
+  Resolves: rhbz#1860544
+
 * Thu Jul  2 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-51
 - fence_vmware_rest: fix encoding issues
   Resolves: rhbz#1793739
