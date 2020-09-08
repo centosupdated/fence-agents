@@ -29,7 +29,7 @@
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.2.1
-Release: 41%{?alphatag:.%{alphatag}}%{?dist}
+Release: 41%{?alphatag:.%{alphatag}}%{?dist}.2
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
@@ -95,6 +95,8 @@ Patch53: bz1781357-fence_aws-improve-logging-and-metadata-usage-text.patch
 Patch54: bz1753228-fence_mpath-1-add-plug-parameter-support.patch
 Patch55: bz1753228-fence_mpath-2-fix-plug-parameter-issues.patch
 Patch56: bz1798641-fence_mpath-fix-reserve-parameter-typo.patch
+Patch57: bz1861139-fence_lpar-fix-long-user-host-issue.patch
+Patch58: bz1867156-fence_evacuate-support-private-flavors.patch
 
 %if 0%{?fedora} || 0%{?rhel} > 7
 %global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan mpath kdump redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
@@ -229,6 +231,8 @@ BuildRequires: python3-google-api-client
 %patch54 -p1
 %patch55 -p1
 %patch56 -p1
+%patch57 -p1
+%patch58 -p1
 
 # prevent compilation of something that won't get used anyway
 sed -i.orig 's|FENCE_ZVM=1|FENCE_ZVM=0|' configure.ac
@@ -1022,6 +1026,17 @@ Fence agent for IBM z/VM over IP.
 %endif
 
 %changelog
+* Tue Jul 28 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-41.2
+- fence_evacuate: enable evacuation of instances using private flavors
+
+  Resolves: rhbz#1867156
+
+* Tue Jul 28 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-41.1
+- fence_lpar: fix issue with long username, hostname, etc not
+  working when the command run by the agent exceeds 80 characters
+
+  Resolves: rhbz#1861139
+
 * Thu Feb 13 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-41
 - fence_mpath: add plug parameter support to be able to use pcmk_host_map
   Resolves: rhbz#1753228
