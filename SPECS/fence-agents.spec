@@ -13,6 +13,7 @@
 # keep around ready for later user
 ## global alphatag git0a6184070
 
+# bundles
 %global bundled_lib_dir    bundled
 
 # google cloud
@@ -66,7 +67,7 @@
 Name: fence-agents
 Summary: Fence Agents for Red Hat Cluster
 Version: 4.2.1
-Release: 30%{?alphatag:.%{alphatag}}%{?dist}.2
+Release: 41%{?alphatag:.%{alphatag}}%{?dist}
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
@@ -122,10 +123,18 @@ Patch36: bz1753229-fence_mpath-1-add-plug-parameter-support.patch
 Patch37: bz1753229-fence_mpath-2-fix-plug-parameter-issues.patch
 Patch38: bz1722004-1-fencing-inetX_only-SSH-fence_zvmip.patch
 Patch39: bz1722004-2-fence_redfish-fence_vmware_soap-suppress-warning.patch
-Patch40: bz1834193-1-fence_aws-improve-parameter-logic.patch
-Patch41: bz1834193-2-fence_aws-fix-race-condition.patch
-Patch42: bz1854310-fence_vmware_rest-1-fix-encoding.patch
-Patch43: bz1854310-fence_vmware_rest-2-support-utf-8-vm-names.patch
+Patch40: bz1760203-fence_compute-fence_evacuate-1-fix-region_name-type.patch
+Patch41: bz1760203-fence_compute-fence_evacuate-2-fix-project-shortopt.patch
+Patch42: bz1763675-fence_rhevm-add-cookie-support.patch
+Patch43: bz1769784-fencing-improve-stdin-quote-parsing.patch
+Patch44: bz1793738-fence_vmware_rest-1-fix-encoding.patch
+Patch45: bz1673468-fence_aws-improve-parameter-logic.patch
+Patch58: bz1816205-fence_aws-fix-race-condition.patch
+Patch59: bz1827561-fence_vmware_rest-improve-exception-handling.patch
+Patch60: bz1654058-fence_vmware_rest-1-add-filter-parameter.patch
+Patch61: bz1654058-fence_vmware_rest-2-fix-1000-VM-monitor-error.patch
+Patch62: bz1793738-fence_vmware_rest-2-support-utf-8-vm-names.patch
+Patch63: bz1832289-fence_aws-improve-catch-connectionerror.patch
 # bundle patches
 Patch1000: bz1568753-4-fence_gce-bundled-libs.patch
 Patch1001: bz1568753-5-%{oauth2client}-docs-build-fix.patch
@@ -138,12 +147,12 @@ Patch1007: python-%{httplib2}-0.9-cve-2013-2037.patch
 Patch1008: bz1568753-7-%{keyring}-fix-gnome-version-warning.patch
 
 %if 0%{?rhel}
-%global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan mpath kdump redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
+%global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan lpar mpath kdump redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
 %ifarch x86_64
 %global testagents virsh heuristics_ping aliyun aws azure_arm gce
 %endif
 %ifarch ppc64le
-%global testagents virsh lpar heuristics_ping
+%global testagents virsh heuristics_ping
 %endif
 %ifarch s390x
 %global testagents virsh zvm heuristics_ping
@@ -217,8 +226,19 @@ BuildRequires:  python-six >= 1.6.1
 %patch39 -p1
 %patch40 -p1
 %patch41 -p1
-%patch42 -p1
+%patch42 -p1 -F1
 %patch43 -p1
+%patch44 -p1
+%patch45 -p1
+%patch58 -p1
+%patch59 -p1
+%patch60 -p1
+%patch61 -p1
+%patch62 -p1
+%patch63 -p1
+
+# prevent compilation of something that won't get used anyway
+sed -i.orig 's|FENCE_ZVM=1|FENCE_ZVM=0|' configure.ac
 
 %ifarch x86_64
 # bundles
@@ -990,7 +1010,6 @@ The fence-agents-kdump package contains a fence agent for use with kdump crash r
 %{_mandir}/man8/fence_kdump.8*
 %{_mandir}/man8/fence_kdump_send.8*
 
-%ifarch ppc64le
 %package lpar
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
@@ -1004,7 +1023,6 @@ The fence-agents-lpar package contains a fence agent for IBM LPAR devices that a
 %defattr(-,root,root,-)
 %{_sbindir}/fence_lpar
 %{_mandir}/man8/fence_lpar.8*
-%endif
 
 %package redfish
 License: GPLv2+ and LGPLv2+
@@ -1175,18 +1193,47 @@ The fence-agents-zvm package contains a fence agent for z/VM hypervisors
 %defattr(-,root,root,-)
 %{_sbindir}/fence_zvmip
 %{_mandir}/man8/fence_zvmip.8*
-%exclude %{_sbindir}/fence_zvm
-%exclude %{_mandir}/man8/fence_zvm.8*
 %endif
 
 %changelog
-* Tue Jul  7 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-30.2
-- fence_vmware_rest: fix encoding issues
-  Resolves: rhbz#1854310
+* Mon May 25 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-41
+- fence_aws: improve logging and metadata/usage text
+  Resolves: rhbz#1832289
 
-* Tue May 12 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-30.1
+* Tue May 19 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-40
+- fence_vmware_rest: fix encoding issues
+  Resolves: rhbz#1793738
+
+* Fri May 15 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-39
+- fence_vmware_rest: add filter parameter to avoid 1000 VM API limit
+  and avoid failing when hitting it during the monitor-action
+  Resolves: rhbz#1654058
+
+* Fri Apr 24 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-36
+- fence_vmware_rest: improve exception handling
+  Resolves: rhbz#1827561
+
+* Thu Mar 26 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-35
 - fence_aws: fix possible race condition
-  Resolves: rhbz#1834193
+  Resolves: rhbz#1816205
+
+* Tue Mar 10 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-34
+- fence_aws: improve parameter logic to allow setting region parameter
+  while using credentials from ~/.aws/config
+  Resolves: rhbz#1673468
+-
+* Tue Feb 25 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-33
+- fence-agents-lpar: build on non-ppc64le arch's
+  Resolves: rhbz#1801818
+
+* Wed Jan 15 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-31
+- fence_compute/fence_evacuate: fix region_name content type and
+  project shortopt in usage text and project-domain shortopt
+  Resolves: rhbz#1760203
+- fence_rhevm: add cookie support
+  Resolves: rhbz#1763675
+- fencing: improve stdin quote parsing
+  Resolves: rhbz#1769784
 
 * Tue Nov 26 2019 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-30
 - fencing: only use inetX_only parameters for SSH based agents and
