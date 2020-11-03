@@ -29,7 +29,7 @@
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.2.1
-Release: 41%{?alphatag:.%{alphatag}}%{?dist}.2
+Release: 53%{?alphatag:.%{alphatag}}%{?dist}
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
@@ -95,16 +95,29 @@ Patch53: bz1781357-fence_aws-improve-logging-and-metadata-usage-text.patch
 Patch54: bz1753228-fence_mpath-1-add-plug-parameter-support.patch
 Patch55: bz1753228-fence_mpath-2-fix-plug-parameter-issues.patch
 Patch56: bz1798641-fence_mpath-fix-reserve-parameter-typo.patch
-Patch57: bz1861139-fence_lpar-fix-long-user-host-issue.patch
-Patch58: bz1867156-fence_evacuate-support-private-flavors.patch
+Patch57: bz1810457-fence_aws-improve-parameter-logic.patch
+Patch58: bz1816203-fence_aws-1-fix-race-condition.patch
+Patch59: bz1816203-fence_aws-2-fix-python3-encoding.patch
+Patch60: bz1827559-fence_vmware_rest-improve-exception-handling.patch
+Patch61: bz1827652-fence_vmware_rest-1-add-filter-parameter.patch
+Patch62: bz1827652-fence_vmware_rest-2-fix-1000-VM-monitor-error.patch
+Patch63: bz1830776-fence_compute-fence_evacuate-fix-insecure-parameter.patch
+Patch64: bz1750596-fence_scsi-add-readonly-parameter.patch
+Patch65: bz1793739-fence_vmware_rest-1-fix-encoding.patch
+Patch66: bz1793739-fence_vmware_rest-2-support-utf-8-vm-names.patch
+Patch67: bz1839776-fence_aws-catch-connectionerror.patch
+Patch68: bz1796654-fence_vmware_soap-log-exception-message-for-SSLError.patch
+Patch69: bz1793739-fence_vmware_rest-3-fix-encode-issue.patch
+Patch70: bz1860544-fence_lpar-fix-long-user-host-issue.patch
+Patch71: bz1859932-fence_evacuate-support-private-flavors.patch
 
 %if 0%{?fedora} || 0%{?rhel} > 7
-%global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan mpath kdump redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
+%global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump lpar mpath redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
 %ifarch x86_64
 %global testagents virsh heuristics_ping aliyun aws azure_arm gce
 %endif
 %ifarch ppc64le
-%global testagents virsh lpar heuristics_ping
+%global testagents virsh heuristics_ping
 %endif
 %ifarch s390x
 %global testagents virsh zvm heuristics_ping
@@ -233,6 +246,19 @@ BuildRequires: python3-google-api-client
 %patch56 -p1
 %patch57 -p1
 %patch58 -p1
+%patch59 -p1
+%patch60 -p1 -F1
+%patch61 -p1
+%patch62 -p1
+%patch63 -p1
+%patch64 -p1
+%patch65 -p1 -F1
+%patch66 -p1
+%patch67 -p1
+%patch68 -p1
+%patch69 -p1
+%patch70 -p1
+%patch71 -p1
 
 # prevent compilation of something that won't get used anyway
 sed -i.orig 's|FENCE_ZVM=1|FENCE_ZVM=0|' configure.ac
@@ -831,7 +857,6 @@ Fence agent for use with kdump crash recovery service.
 %{_mandir}/man8/fence_kdump.8*
 %{_mandir}/man8/fence_kdump_send.8*
 
-%ifarch ppc64le
 %package lpar
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
@@ -845,7 +870,6 @@ Fence agent for IBM LPAR devices that are accessed via telnet or SSH.
 %files lpar
 %{_sbindir}/fence_lpar
 %{_mandir}/man8/fence_lpar.8*
-%endif
 
 %package mpath
 License: GPLv2+ and LGPLv2+
@@ -1026,16 +1050,53 @@ Fence agent for IBM z/VM over IP.
 %endif
 
 %changelog
-* Tue Jul 28 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-41.2
+* Fri Aug  7 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-53
 - fence_evacuate: enable evacuation of instances using private flavors
 
-  Resolves: rhbz#1867156
+  Resolves: rhbz#1859932
 
-* Tue Jul 28 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-41.1
+* Tue Jul 28 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-52
 - fence_lpar: fix issue with long username, hostname, etc not
   working when the command run by the agent exceeds 80 characters
 
-  Resolves: rhbz#1861139
+  Resolves: rhbz#1860544
+
+* Thu Jul  2 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-51
+- fence_vmware_rest: fix encoding issues
+  Resolves: rhbz#1793739
+
+* Thu Jun 11 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-50
+- fence_vmware_soap: log exception message for SSLError exception
+  Resolves: rhbz#1796654
+
+* Wed May 27 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-49
+- fence_aws: improve logging by catching ConnectionError exception
+  Resolves: rhbz#1839776
+
+* Fri May 15 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-47
+- fence_vmware_rest: add filter parameter to avoid 1000 VM API limit
+  and avoid failing when hitting it during the monitor-action
+  Resolves: rhbz#1827652
+- fence_compute/fence_evacuate: fix --insecure parameter
+  Resolves: rhbz#1830776
+- fence_scsi: add readonly parameter
+  Resolves: rhbz#1750596
+
+* Tue Apr 28 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-45
+- fence_vmware_rest: improve exception handling
+  Resolves: rhbz#1827559
+
+* Tue Mar 24 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-44
+- fence_aws: fix possible race condition
+
+  Resolves: rhbz#1816203
+
+* Fri Mar 13 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-42
+- fence-agents-lpar: build on non-ppc64le arch's
+  Resolves: rhbz#1804907
+- fence_aws: improve parameter logic to allow setting region parameter
+  while using credentials from ~/.aws/config
+  Resolves: rhbz#1810457
 
 * Thu Feb 13 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-41
 - fence_mpath: add plug parameter support to be able to use pcmk_host_map
