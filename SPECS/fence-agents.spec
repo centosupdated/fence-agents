@@ -29,7 +29,7 @@
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.2.1
-Release: 58%{?alphatag:.%{alphatag}}%{?dist}
+Release: 59%{?alphatag:.%{alphatag}}%{?dist}
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
@@ -117,6 +117,7 @@ Patch75: bz1861926-fence_lpar-fix-list-status-action.patch
 Patch76: bz1470813-fencing-1-disable-timeout.patch
 Patch77: bz1470813-fencing-2-fix-power-timeout.patch
 Patch78: bz1470813-fencing-3-make-timeout-0-mean-forever.patch
+Patch79: bz1470813-fencing-4-make-timeout-0-mean-forever.patch
 
 %if 0%{?fedora} || 0%{?rhel} > 7
 %global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hds_cb hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump lpar mpath redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
@@ -273,6 +274,7 @@ BuildRequires: python3-google-api-client
 %patch76 -p1
 %patch77 -p1
 %patch78 -p1
+%patch79 -p1
 
 # prevent compilation of something that won't get used anyway
 sed -i.orig 's|FENCE_ZVM=1|FENCE_ZVM=0|' configure.ac
@@ -1161,7 +1163,7 @@ Fence agent for IBM z/VM over IP.
 %endif
 
 %changelog
-* Tue Nov  3 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-58
+* Thu Nov  5 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-59
 - fencing: add disable-timeout parameter and make it true by default
   for Pacemaker 2.0+
   Resolves: rhbz#1470813, rhbz#1436429
