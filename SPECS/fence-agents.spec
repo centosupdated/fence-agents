@@ -27,7 +27,7 @@
 %global oauth2client_dir	%{bundled_lib_dir}/gce/%{oauth2client}
 # python-httplib2 bundle
 %global httplib2		httplib2
-%global httplib2_version	0.9.1
+%global httplib2_version	0.18.1
 %global httplib2_dir		%{bundled_lib_dir}/gce/%{httplib2}
 # python-fasteners bundle
 %global fasteners		fasteners
@@ -67,7 +67,7 @@
 Name: fence-agents
 Summary: Fence Agents for Red Hat Cluster
 Version: 4.2.1
-Release: 41%{?alphatag:.%{alphatag}}%{?dist}
+Release: 41%{?alphatag:.%{alphatag}}%{?dist}.2
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
@@ -135,16 +135,13 @@ Patch60: bz1654058-fence_vmware_rest-1-add-filter-parameter.patch
 Patch61: bz1654058-fence_vmware_rest-2-fix-1000-VM-monitor-error.patch
 Patch62: bz1793738-fence_vmware_rest-2-support-utf-8-vm-names.patch
 Patch63: bz1832289-fence_aws-improve-catch-connectionerror.patch
+Patch64: bz1860545-fence_lpar-fix-long-user-host-issue.patch
+Patch65: bz1862024-fence_evacuate-support-private-flavors.patch
 # bundle patches
 Patch1000: bz1568753-4-fence_gce-bundled-libs.patch
 Patch1001: bz1568753-5-%{oauth2client}-docs-build-fix.patch
 Patch1002: bz1568753-6-%{oauth2client}-python-rsa-to-cryptography.patch
-Patch1003: python-%{httplib2}.certfile.patch
-Patch1004: python-%{httplib2}.getCertHost.patch
-Patch1005: python-%{httplib2}.rfc2459.patch
-Patch1006: python-%{httplib2}-0.9-proxy-http.patch
-Patch1007: python-%{httplib2}-0.9-cve-2013-2037.patch
-Patch1008: bz1568753-7-%{keyring}-fix-gnome-version-warning.patch
+Patch1003: bz1568753-7-%{keyring}-fix-gnome-version-warning.patch
 
 %if 0%{?rhel}
 %global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan lpar mpath kdump redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
@@ -236,6 +233,8 @@ BuildRequires:  python-six >= 1.6.1
 %patch61 -p1
 %patch62 -p1
 %patch63 -p1
+%patch64 -p1
+%patch65 -p1
 
 # prevent compilation of something that won't get used anyway
 sed -i.orig 's|FENCE_ZVM=1|FENCE_ZVM=0|' configure.ac
@@ -336,18 +335,9 @@ sed -i 's/httplib2>=0.9.1/httplib2/' setup.py
 rm -f docs/source/oauth2client.contrib.appengine.rst oauth2client/appengine.py
 popd
 
-# python-httplib2 bundle
-pushd %{httplib2_dir}
-%patch1003 -p1
-%patch1004 -p1
-%patch1005 -p1
-%patch1006 -p1
-%patch1007 -p1
-popd
-
 # python-keyring bundle
 pushd %{keyring_dir}
-%patch1008 -p1
+%patch1003 -p1
 rm -fr keyring.egg-info
 # Drop redundant shebangs.
 sed -i '1{\@^#!/usr/bin/env python@d}' keyring/cli.py
@@ -1196,6 +1186,18 @@ The fence-agents-zvm package contains a fence agent for z/VM hypervisors
 %endif
 
 %changelog
+* Fri Oct  2 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-41.2
+- Upgrade bundled python-httplib2 to fix CVE-2020-11078
+  Resolves: rhbz#1850114
+
+* Mon Aug  3 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-41.1
+- fence_lpar: fix issue with long username, hostname, etc not
+  working when the command run by the agent exceeds 80 characters
+- fence_evacuate: enable evacuation of instances using private flavors
+
+  Resolves: rhbz#1860545
+  Resolves: rhbz#1862024
+
 * Mon May 25 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-41
 - fence_aws: improve logging and metadata/usage text
   Resolves: rhbz#1832289
