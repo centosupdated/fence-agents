@@ -67,7 +67,7 @@
 Name: fence-agents
 Summary: Fence Agents for Red Hat Cluster
 Version: 4.2.1
-Release: 41%{?alphatag:.%{alphatag}}%{?dist}.2
+Release: 41%{?alphatag:.%{alphatag}}%{?dist}.3
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
@@ -137,6 +137,7 @@ Patch62: bz1793738-fence_vmware_rest-2-support-utf-8-vm-names.patch
 Patch63: bz1832289-fence_aws-improve-catch-connectionerror.patch
 Patch64: bz1860545-fence_lpar-fix-long-user-host-issue.patch
 Patch65: bz1862024-fence_evacuate-support-private-flavors.patch
+Patch66: bz1905735-fence_aws-add-imdsv2-support.patch
 # bundle patches
 Patch1000: bz1568753-4-fence_gce-bundled-libs.patch
 Patch1001: bz1568753-5-%{oauth2client}-docs-build-fix.patch
@@ -235,6 +236,7 @@ BuildRequires:  python-six >= 1.6.1
 %patch63 -p1
 %patch64 -p1
 %patch65 -p1
+%patch66 -p1
 
 # prevent compilation of something that won't get used anyway
 sed -i.orig 's|FENCE_ZVM=1|FENCE_ZVM=0|' configure.ac
@@ -1186,6 +1188,10 @@ The fence-agents-zvm package contains a fence agent for z/VM hypervisors
 %endif
 
 %changelog
+* Mon Jan  4 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-41.3
+- fence_aws: add support for IMDSv2
+  Resolves: rhbz#1905735
+
 * Fri Oct  2 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-41.2
 - Upgrade bundled python-httplib2 to fix CVE-2020-11078
   Resolves: rhbz#1850114
