@@ -29,7 +29,7 @@
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.2.1
-Release: 50%{?alphatag:.%{alphatag}}%{?dist}
+Release: 65%{?alphatag:.%{alphatag}}%{?dist}
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
@@ -107,6 +107,21 @@ Patch65: bz1793739-fence_vmware_rest-1-fix-encoding.patch
 Patch66: bz1793739-fence_vmware_rest-2-support-utf-8-vm-names.patch
 Patch67: bz1839776-fence_aws-catch-connectionerror.patch
 Patch68: bz1796654-fence_vmware_soap-log-exception-message-for-SSLError.patch
+Patch69: bz1793739-fence_vmware_rest-3-fix-encode-issue.patch
+Patch70: bz1860544-fence_lpar-fix-long-user-host-issue.patch
+Patch71: bz1859932-fence_evacuate-support-private-flavors.patch
+Patch72: bz1818157-fence_azure_arm-fix-MSI-support.patch
+Patch73: bz1851115-fence_mpath-support-comma-and-space-separated-devices.patch
+Patch74: bz1853973-fence_ipmilan-allow-increasing-ipmitool-verbosity.patch
+Patch75: bz1861926-fence_lpar-fix-list-status-action.patch
+Patch76: bz1470813-fencing-1-disable-timeout.patch
+Patch77: bz1470813-fencing-2-fix-power-timeout.patch
+Patch78: bz1470813-fencing-3-make-timeout-0-mean-forever.patch
+Patch79: bz1470813-fencing-4-make-timeout-0-mean-forever.patch
+Patch80: bz1841087-fence_scsi-dont-write-key-device-to-file.patch
+Patch81: bz1896827-fence_aws-add-imdsv2-support.patch
+Patch82: bz1914313-fence_zvmip-fix-disable-timeout.patch
+Patch83: bz1906978-fence_gce-default-to-onoff.patch
 
 %if 0%{?fedora} || 0%{?rhel} > 7
 %global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump lpar mpath redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
@@ -253,6 +268,21 @@ BuildRequires: python3-google-api-client
 %patch66 -p1
 %patch67 -p1
 %patch68 -p1
+%patch69 -p1
+%patch70 -p1
+%patch71 -p1
+%patch72 -p1
+%patch73 -p1
+%patch74 -p1
+%patch75 -p1
+%patch76 -p1
+%patch77 -p1
+%patch78 -p1
+%patch79 -p1
+%patch80 -p1
+%patch81 -p1
+%patch82 -p1
+%patch83 -p1
 
 # prevent compilation of something that won't get used anyway
 sed -i.orig 's|FENCE_ZVM=1|FENCE_ZVM=0|' configure.ac
@@ -450,7 +480,14 @@ The fence-agents-amt-ws package contains a fence agent for AMT (WS-Man) devices.
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 Summary: Fence agent for APC devices
-Requires: telnet openssh-clients
+Requires: openssh-clients
+%if 0%{?fedora} < 33 || (0%{?rhel} && 0%{?rhel} < 9) || (0%{?centos} && 0%{?centos} < 9) || 0%{?suse_version}
+%if (0%{?rhel} && 0%{?rhel} < 8) || (0%{?centos} && 0%{?centos} < 8)
+Requires: telnet
+%else
+Recommends: telnet
+%endif
+%endif
 Requires: fence-agents-common >= %{version}-%{release}
 Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
@@ -512,7 +549,14 @@ Fence agent for Azure Resource Manager instances.
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 Summary: Fence agent for IBM BladeCenter
-Requires: telnet openssh-clients
+Requires: openssh-clients
+%if 0%{?fedora} < 33 || (0%{?rhel} && 0%{?rhel} < 9) || (0%{?centos} && 0%{?centos} < 9) || 0%{?suse_version}
+%if (0%{?rhel} && 0%{?rhel} < 8) || (0%{?centos} && 0%{?centos} < 8)
+Requires: telnet
+%else
+Recommends: telnet
+%endif
+%endif
 Requires: fence-agents-common >= %{version}-%{release}
 Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
@@ -527,7 +571,14 @@ via telnet or SSH.
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 Summary: Fence agent for Brocade switches
-Requires: telnet openssh-clients
+Requires: openssh-clients
+%if 0%{?fedora} < 33 || (0%{?rhel} && 0%{?rhel} < 9) || (0%{?centos} && 0%{?centos} < 9) || 0%{?suse_version}
+%if (0%{?rhel} && 0%{?rhel} < 8) || (0%{?centos} && 0%{?centos} < 8)
+Requires: telnet
+%else
+Recommends: telnet
+%endif
+%endif
 Requires: fence-agents-common >= %{version}-%{release}
 Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
@@ -587,7 +638,14 @@ Fence agent for Nova compute nodes.
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 Summary: Fence agent for Dell DRAC 5
-Requires: telnet openssh-clients
+Requires: openssh-clients
+%if 0%{?fedora} < 33 || (0%{?rhel} && 0%{?rhel} < 9) || (0%{?centos} && 0%{?centos} < 9) || 0%{?suse_version}
+%if (0%{?rhel} && 0%{?rhel} < 8) || (0%{?centos} && 0%{?centos} < 8)
+Requires: telnet
+%else
+Recommends: telnet
+%endif
+%endif
 Requires: fence-agents-common >= %{version}-%{release}
 Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
@@ -675,7 +733,14 @@ ping-heuristics.
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 Summary: Fence agent for HP BladeSystem devices
-Requires: telnet openssh-clients
+Requires: openssh-clients
+%if 0%{?fedora} < 33 || (0%{?rhel} && 0%{?rhel} < 9) || (0%{?centos} && 0%{?centos} < 9) || 0%{?suse_version}
+%if (0%{?rhel} && 0%{?rhel} < 8) || (0%{?centos} && 0%{?centos} < 8)
+Requires: telnet
+%else
+Recommends: telnet
+%endif
+%endif
 Requires: fence-agents-common >= %{version}-%{release}
 Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
@@ -737,7 +802,14 @@ the HTTP(s) protocol.
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 Summary: Fence agent for HP iLO Moonshot devices
-Requires: telnet openssh-clients
+Requires: openssh-clients
+%if 0%{?fedora} < 33 || (0%{?rhel} && 0%{?rhel} < 9) || (0%{?centos} && 0%{?centos} < 9) || 0%{?suse_version}
+%if (0%{?rhel} && 0%{?rhel} < 8) || (0%{?centos} && 0%{?centos} < 8)
+Requires: telnet
+%else
+Recommends: telnet
+%endif
+%endif
 Requires: fence-agents-common >= %{version}-%{release}
 Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
@@ -752,7 +824,15 @@ via telnet or SSH.
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 Summary: Fence agent for HP iLO MP devices
-Requires: telnet openssh-clients
+Requires: openssh-clients
+%if 0%{?fedora} < 33 || (0%{?rhel} && 0%{?rhel} < 9) || (0%{?centos} && 0%{?centos} < 9) || 0%{?suse_version}
+%if (0%{?rhel} && 0%{?rhel} < 8) || (0%{?centos} && 0%{?centos} < 8)
+Requires: telnet
+%else
+Recommends: telnet
+%endif
+%endif
+Requires: fence-agents-common = %{version}-%{release}
 Requires: fence-agents-common >= %{version}-%{release}
 Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
@@ -855,7 +935,14 @@ Fence agent for use with kdump crash recovery service.
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 Summary: Fence agent for IBM LPAR
-Requires: telnet openssh-clients
+Requires: openssh-clients
+%if 0%{?fedora} < 33 || (0%{?rhel} && 0%{?rhel} < 9) || (0%{?centos} && 0%{?centos} < 9) || 0%{?suse_version}
+%if (0%{?rhel} && 0%{?rhel} < 8) || (0%{?centos} && 0%{?centos} < 8)
+Requires: telnet
+%else
+Recommends: telnet
+%endif
+%endif
 Requires: fence-agents-common >= %{version}-%{release}
 Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
@@ -913,7 +1000,14 @@ Fence agent for RHEV-M via REST API.
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 Summary: Fence agent for IBM RSA II
-Requires: telnet openssh-clients
+Requires: openssh-clients
+%if 0%{?fedora} < 33 || (0%{?rhel} && 0%{?rhel} < 9) || (0%{?centos} && 0%{?centos} < 9) || 0%{?suse_version}
+%if (0%{?rhel} && 0%{?rhel} < 8) || (0%{?centos} && 0%{?centos} < 8)
+Requires: telnet
+%else
+Recommends: telnet
+%endif
+%endif
 Requires: fence-agents-common >= %{version}-%{release}
 Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
@@ -929,7 +1023,14 @@ via telnet or SSH.
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 Summary: Fence agent for Fujitsu RSB
-Requires: telnet openssh-clients
+Requires: openssh-clients
+%if 0%{?fedora} < 33 || (0%{?rhel} && 0%{?rhel} < 9) || (0%{?centos} && 0%{?centos} < 9) || 0%{?suse_version}
+%if (0%{?rhel} && 0%{?rhel} < 8) || (0%{?centos} && 0%{?centos} < 8)
+Requires: telnet
+%else
+Recommends: telnet
+%endif
+%endif
 Requires: fence-agents-common >= %{version}-%{release}
 Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
@@ -1017,7 +1118,14 @@ Fence agent for VMWare with SOAP API v4.1+.
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 Summary: Fence agent for WTI Network power switches
-Requires: telnet openssh-clients
+Requires: openssh-clients
+%if 0%{?fedora} < 33 || (0%{?rhel} && 0%{?rhel} < 9) || (0%{?centos} && 0%{?centos} < 9) || 0%{?suse_version}
+%if (0%{?rhel} && 0%{?rhel} < 8) || (0%{?centos} && 0%{?centos} < 8)
+Requires: telnet
+%else
+Recommends: telnet
+%endif
+%endif
 Requires: fence-agents-common >= %{version}-%{release}
 Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
@@ -1044,6 +1152,54 @@ Fence agent for IBM z/VM over IP.
 %endif
 
 %changelog
+* Tue Feb  2 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-65
+- fence_gce: default to onoff
+  Resolves: rhbz#1906978
+
+* Mon Jan 11 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-63
+- fence_zvmip: fix disable-timeout not working correctly
+  Resolves: rhbz#1914313
+
+* Fri Nov 13 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-62
+- fence_aws: add support for IMDSv2
+  Resolves: rhbz#1896827
+
+* Tue Nov 10 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-61
+- fence_scsi: dont write key to device if it's already registered,
+  and dont write device to file when cluster is started again
+  Resolves: rhbz#1841087
+
+* Thu Nov  5 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-59
+- fencing: add disable-timeout parameter and make it true by default
+  for Pacemaker 2.0+
+  Resolves: rhbz#1470813, rhbz#1436429
+
+* Mon Sep 14 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-54
+- fence_azure_arm: fix MSI support
+  Resolves: rhbz#1818157
+- fence_mpath: allow spaces for comma-separated devices and add
+  support for space-separated devices
+  Resolves: rhbz#1851115
+- fence_ipmilan: add ability to increase ipmitool verbosity
+  Resolves: rhbz#1853973
+- fence_lpar: fix list-status action
+  Resolves: rhbz#1861926
+- all agents: make telnet a weak dependency
+  Resolves: rhbz#1851232
+
+* Fri Aug  7 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-53
+- fence_evacuate: enable evacuation of instances using private flavors
+  Resolves: rhbz#1859932
+
+* Tue Jul 28 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-52
+- fence_lpar: fix issue with long username, hostname, etc not
+  working when the command run by the agent exceeds 80 characters
+  Resolves: rhbz#1860544
+
+* Thu Jul  2 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-51
+- fence_vmware_rest: fix encoding issues
+  Resolves: rhbz#1793739
+
 * Thu Jun 11 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-50
 - fence_vmware_soap: log exception message for SSLError exception
   Resolves: rhbz#1796654
@@ -1051,10 +1207,6 @@ Fence agent for IBM z/VM over IP.
 * Wed May 27 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-49
 - fence_aws: improve logging by catching ConnectionError exception
   Resolves: rhbz#1839776
-
-* Wed May 20 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-48
-- fence_vmware_rest: fix encoding issues
-  Resolves: rhbz#1793739
 
 * Fri May 15 2020 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-47
 - fence_vmware_rest: add filter parameter to avoid 1000 VM API limit
