@@ -29,7 +29,7 @@
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.2.1
-Release: 69%{?alphatag:.%{alphatag}}%{?dist}
+Release: 70%{?alphatag:.%{alphatag}}%{?dist}
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
@@ -127,6 +127,7 @@ Patch85: bz1920947-fence_redfish-add-diag-action.patch
 Patch86: bz1941989-fence_aws-add-filter-parameter.patch
 Patch87: bz1780825-fencing-1-add-stonith_status_sleep.patch
 Patch88: bz1780825-fencing-2-metadata-fix-long-parameters.patch
+Patch89: bz1942363-fence_gce-default-to-cycle.patch
 
 %if 0%{?fedora} || 0%{?rhel} > 7
 %global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hds_cb hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump lpar mpath redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
@@ -293,6 +294,7 @@ BuildRequires: python3-google-api-client
 %patch86 -p1 -F1
 %patch87 -p1
 %patch88 -p1
+%patch89 -p1
 
 # prevent compilation of something that won't get used anyway
 sed -i.orig 's|FENCE_ZVM=1|FENCE_ZVM=0|' configure.ac
@@ -1183,6 +1185,10 @@ Fence agent for IBM z/VM over IP.
 %endif
 
 %changelog
+* Thu May  6 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-70
+- fence_gce: change default back to cycle to avoid "soft" off
+  Resolves: rhbz#1942363
+
 * Tue May  4 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-69
 - fencing: add "stonith_status_sleep" parameter to set sleep between
   status calls during STONITH action
