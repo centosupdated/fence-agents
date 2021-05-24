@@ -29,7 +29,7 @@
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.2.1
-Release: 71%{?alphatag:.%{alphatag}}%{?dist}
+Release: 72%{?alphatag:.%{alphatag}}%{?dist}
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
@@ -130,6 +130,7 @@ Patch88: bz1780825-fencing-2-metadata-fix-long-parameters.patch
 Patch89: bz1942363-fence_gce-default-to-cycle.patch
 Patch90: bz1920947-fence_redfish-2-add-diag-action-logic.patch
 Patch91: bz1920947-fence_redfish-3-fix-typo.patch
+Patch92: bz1922437-fence_mpath-watchdog-retry-support.patch
 
 %if 0%{?fedora} || 0%{?rhel} > 7
 %global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hds_cb hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump lpar mpath redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
@@ -299,6 +300,7 @@ BuildRequires: python3-google-api-client
 %patch89 -p1
 %patch90 -p1
 %patch91 -p1
+%patch92 -p1
 
 # prevent compilation of something that won't get used anyway
 sed -i.orig 's|FENCE_ZVM=1|FENCE_ZVM=0|' configure.ac
@@ -1189,6 +1191,10 @@ Fence agent for IBM z/VM over IP.
 %endif
 
 %changelog
+* Thu May 20 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-72
+- fence_mpath: add watchdog retry support
+  Resolves: rhbz#1922437
+
 * Fri May  7 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-71
 - fence_redfish: add diag action
   Resolves: rhbz#1920947
