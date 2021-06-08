@@ -67,7 +67,7 @@
 Name: fence-agents
 Summary: Fence Agents for Red Hat Cluster
 Version: 4.2.1
-Release: 41%{?alphatag:.%{alphatag}}%{?dist}.3
+Release: 41%{?alphatag:.%{alphatag}}%{?dist}.4
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
@@ -138,6 +138,7 @@ Patch63: bz1832289-fence_aws-improve-catch-connectionerror.patch
 Patch64: bz1860545-fence_lpar-fix-long-user-host-issue.patch
 Patch65: bz1862024-fence_evacuate-support-private-flavors.patch
 Patch66: bz1905735-fence_aws-add-imdsv2-support.patch
+Patch67: bz1957762-fence_azure_arm-fix-MSI-support.patch
 # bundle patches
 Patch1000: bz1568753-4-fence_gce-bundled-libs.patch
 Patch1001: bz1568753-5-%{oauth2client}-docs-build-fix.patch
@@ -237,6 +238,7 @@ BuildRequires:  python-six >= 1.6.1
 %patch64 -p1
 %patch65 -p1
 %patch66 -p1
+%patch67 -p1
 
 # prevent compilation of something that won't get used anyway
 sed -i.orig 's|FENCE_ZVM=1|FENCE_ZVM=0|' configure.ac
@@ -1188,6 +1190,10 @@ The fence-agents-zvm package contains a fence agent for z/VM hypervisors
 %endif
 
 %changelog
+* Wed May 12 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-41.4
+- fence_azure_arm: fix MSI support
+  Resolves: rhbz#1957762
+
 * Mon Jan  4 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-41.3
 - fence_aws: add support for IMDSv2
   Resolves: rhbz#1905735
