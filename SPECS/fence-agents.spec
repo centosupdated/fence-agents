@@ -29,7 +29,7 @@
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.2.1
-Release: 65%{?alphatag:.%{alphatag}}%{?dist}
+Release: 65%{?alphatag:.%{alphatag}}%{?dist}.1
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
@@ -122,6 +122,7 @@ Patch80: bz1841087-fence_scsi-dont-write-key-device-to-file.patch
 Patch81: bz1896827-fence_aws-add-imdsv2-support.patch
 Patch82: bz1914313-fence_zvmip-fix-disable-timeout.patch
 Patch83: bz1906978-fence_gce-default-to-onoff.patch
+Patch84: bz1977819-fence_aws-add-filter-parameter.patch
 
 %if 0%{?fedora} || 0%{?rhel} > 7
 %global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump lpar mpath redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
@@ -283,6 +284,7 @@ BuildRequires: python3-google-api-client
 %patch81 -p1
 %patch82 -p1
 %patch83 -p1
+%patch84 -p1 -F1
 
 # prevent compilation of something that won't get used anyway
 sed -i.orig 's|FENCE_ZVM=1|FENCE_ZVM=0|' configure.ac
@@ -1152,6 +1154,10 @@ Fence agent for IBM z/VM over IP.
 %endif
 
 %changelog
+* Thu Jul  1 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-65.1
+- fence_aws: add "filter" parameter
+  Resolves: rhbz#1977819
+
 * Tue Feb  2 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-65
 - fence_gce: default to onoff
   Resolves: rhbz#1906978
