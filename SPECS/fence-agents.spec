@@ -25,19 +25,26 @@
 %global aliyunsdkvpc		aliyun-python-sdk-vpc
 %global aliyunsdkvpc_version	3.0.2
 %global aliyunsdkvpc_dir	%{bundled_lib_dir}/aliyun/%{aliyunsdkvpc}
+# google cloud
+%global httplib2		httplib2
+%global httplib2_version	0.19.1
 
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.2.1
-Release: 75%{?alphatag:.%{alphatag}}%{?dist}
+Release: 77%{?alphatag:.%{alphatag}}%{?dist}
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
 Source0: https://fedorahosted.org/releases/f/e/fence-agents/%{name}-%{version}.tar.gz
+# aliyun
 Source1: %{pycryptodome}-%{pycryptodome_version}.tar.gz
 Source2: %{aliyunsdkcore}-%{aliyunsdkcore_version}.tar.gz
 Source3: %{aliyunsdkecs}-%{aliyunsdkecs_version}.tar.gz
 Source4: %{aliyunsdkvpc}-%{aliyunsdkvpc_version}.tar.gz
+# google cloud
+Source5: %{httplib2}-%{httplib2_version}-py3-none-any.whl
+Source6: pyparsing-2.4.7-py2.py3-none-any.whl
 Patch0: fence_impilan-fence_ilo_ssh-add-ilo5-support.patch
 Patch1: fence_mpath-watchdog-support.patch
 Patch2: fence_ilo3-fence_ipmilan-show-correct-default-method.patch
@@ -132,9 +139,12 @@ Patch90: bz1920947-fence_redfish-2-add-diag-action-logic.patch
 Patch91: bz1920947-fence_redfish-3-fix-typo.patch
 Patch92: bz1922437-fence_mpath-watchdog-retry-support.patch
 Patch93: bz1685814-fence_gce-add-serviceaccount-file-support.patch
+Patch94: bz1728203-bz1874862-fence_ibm_vpc-fence_ibm_powervs.patch
+Patch95: bz1969953-fence_gce-1-add-proxy-support.patch
+Patch96: bz1969953-fence_gce-2-bundled.patch
 
 %if 0%{?fedora} || 0%{?rhel} > 7
-%global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hds_cb hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump lpar mpath redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
+%global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hds_cb hpblade ibmblade ibm_powervs ibm_vpc ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump lpar mpath redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
 %ifarch x86_64
 %global testagents virsh heuristics_ping aliyun aws azure_arm gce
 %endif
@@ -164,6 +174,8 @@ fence-agents-eps \\
 fence-agents-heuristics-ping \\
 fence-agents-hpblade \\
 fence-agents-ibmblade \\
+fence-agents-ibm-powervs \\
+fence-agents-ibm-vpc \\
 fence-agents-ifmib \\
 fence-agents-ilo2 \\
 fence-agents-ilo-moonshot \\
@@ -201,6 +213,10 @@ BuildRequires: python3-devel
 BuildRequires: python3-pexpect python3-pycurl python3-requests
 BuildRequires: python3-suds openwsman-python3 python3-boto3
 BuildRequires: python3-google-api-client
+# google cloud
+%ifarch x86_64
+BuildRequires: python3-pip
+%endif
 
 # turn off the brp-python-bytecompile script
 # (for F28+ or equivalent, the latter is the preferred form)
@@ -303,6 +319,9 @@ BuildRequires: python3-google-api-client
 %patch91 -p1
 %patch92 -p1
 %patch93 -p1
+%patch94 -p1
+%patch95 -p1
+%patch96 -p1 -F2
 
 # prevent compilation of something that won't get used anyway
 sed -i.orig 's|FENCE_ZVM=1|FENCE_ZVM=0|' configure.ac
@@ -386,6 +405,11 @@ popd
 pushd %{aliyunsdkvpc_dir}
 %{__python3} setup.py install -O1 --skip-build --root %{buildroot} --install-lib /usr/lib/fence-agents/%{bundled_lib_dir}/aliyun
 popd
+
+# google cloud
+## for httplib2 install only
+%{__python3} -m pip install --user --no-index --find-links %{_sourcedir} pyparsing
+%{__python3} -m pip install --target %{buildroot}/usr/lib/fence-agents/%{bundled_lib_dir}/google --no-index --find-links %{_sourcedir} httplib2
 %endif
 
 ## tree fix up
@@ -721,12 +745,14 @@ via the HTTP(s) protocol.
 
 %ifarch x86_64
 %package gce
-License: GPLv2+ and LGPLv2+
+License: GPLv2+ and LGPLv2+ and MIT
 Group: System Environment/Base
 Summary: Fence agent for GCE (Google Cloud Engine)
 Requires: fence-agents-common >= %{version}-%{release}
 Requires: python3-google-api-client
 Requires: python3-pysocks
+# google cloud
+Provides: bundled(python-httplib2) = %{httplib2_version}
 Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
 %description gce
@@ -734,6 +760,8 @@ Fence agent for GCE (Google Cloud Engine) instances.
 %files gce
 %{_sbindir}/fence_gce
 %{_mandir}/man8/fence_gce.8*
+# bundled libraries
+/usr/lib/fence-agents/%{bundled_lib_dir}/google
 %endif
 
 %package heuristics-ping
@@ -786,6 +814,30 @@ via the SNMP protocol.
 %files ibmblade
 %{_sbindir}/fence_ibmblade
 %{_mandir}/man8/fence_ibmblade.8*
+
+%package ibm-powervs
+License: GPLv2+ and LGPLv2+
+Group: System Environment/Base
+Summary: Fence agent for IBM PowerVS
+Requires: fence-agents-common = %{version}-%{release}
+BuildArch: noarch
+%description ibm-powervs
+Fence agent for IBM PowerVS that are accessed via REST API.
+%files ibm-powervs
+%{_sbindir}/fence_ibm_powervs
+%{_mandir}/man8/fence_ibm_powervs.8*
+
+%package ibm-vpc
+License: GPLv2+ and LGPLv2+
+Group: System Environment/Base
+Summary: Fence agent for IBM Cloud VPC
+Requires: fence-agents-common = %{version}-%{release}
+BuildArch: noarch
+%description ibm-vpc
+Fence agent for IBM Cloud VPC that are accessed via REST API.
+%files ibm-vpc
+%{_sbindir}/fence_ibm_vpc
+%{_mandir}/man8/fence_ibm_vpc.8*
 
 %package ifmib
 License: GPLv2+ and LGPLv2+
@@ -1175,6 +1227,14 @@ Fence agent for IBM z/VM over IP.
 %endif
 
 %changelog
+* Tue Sep  7 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-77
+- fence_gce: add proxy support
+  Resolves: rhbz#1969953
+
+* Thu Sep  2 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-76
+- fence_ibm_vpc/fence_ibm_powervs: new fence agents
+  Resolves: rhbz#1728203, rhbz#1874862
+
 * Wed Aug 11 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-75
 - fence_gce: add serviceaccount JSON file support
   Resolves: rhbz#1685814
