@@ -29,7 +29,7 @@
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.2.1
-Release: 65%{?alphatag:.%{alphatag}}%{?dist}
+Release: 75%{?alphatag:.%{alphatag}}%{?dist}
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
@@ -122,9 +122,19 @@ Patch80: bz1841087-fence_scsi-dont-write-key-device-to-file.patch
 Patch81: bz1896827-fence_aws-add-imdsv2-support.patch
 Patch82: bz1914313-fence_zvmip-fix-disable-timeout.patch
 Patch83: bz1906978-fence_gce-default-to-onoff.patch
+Patch84: bz1925015-fence_ipmilan-add-fence_ipmilanplus.patch
+Patch85: bz1920947-fence_redfish-1-add-diag-action.patch
+Patch86: bz1941989-fence_aws-add-filter-parameter.patch
+Patch87: bz1780825-fencing-1-add-stonith_status_sleep.patch
+Patch88: bz1780825-fencing-2-metadata-fix-long-parameters.patch
+Patch89: bz1942363-fence_gce-default-to-cycle.patch
+Patch90: bz1920947-fence_redfish-2-add-diag-action-logic.patch
+Patch91: bz1920947-fence_redfish-3-fix-typo.patch
+Patch92: bz1922437-fence_mpath-watchdog-retry-support.patch
+Patch93: bz1685814-fence_gce-add-serviceaccount-file-support.patch
 
 %if 0%{?fedora} || 0%{?rhel} > 7
-%global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump lpar mpath redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
+%global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hds_cb hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump lpar mpath redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
 %ifarch x86_64
 %global testagents virsh heuristics_ping aliyun aws azure_arm gce
 %endif
@@ -283,6 +293,16 @@ BuildRequires: python3-google-api-client
 %patch81 -p1
 %patch82 -p1
 %patch83 -p1
+%patch84 -p1
+%patch85 -p1
+%patch86 -p1 -F1
+%patch87 -p1
+%patch88 -p1
+%patch89 -p1
+%patch90 -p1
+%patch91 -p1
+%patch92 -p1
+%patch93 -p1
 
 # prevent compilation of something that won't get used anyway
 sed -i.orig 's|FENCE_ZVM=1|FENCE_ZVM=0|' configure.ac
@@ -706,6 +726,7 @@ Group: System Environment/Base
 Summary: Fence agent for GCE (Google Cloud Engine)
 Requires: fence-agents-common >= %{version}-%{release}
 Requires: python3-google-api-client
+Requires: python3-pysocks
 Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
 %description gce
@@ -913,6 +934,8 @@ Fence agents for devices with IPMI interface.
 %{_mandir}/man8/fence_ilo4.8*
 %{_sbindir}/fence_ilo5
 %{_mandir}/man8/fence_ilo5.8*
+%{_sbindir}/fence_ipmilanplus
+%{_mandir}/man8/fence_ipmilanplus.8*
 %{_sbindir}/fence_imm
 %{_mandir}/man8/fence_imm.8*
 
@@ -1152,6 +1175,35 @@ Fence agent for IBM z/VM over IP.
 %endif
 
 %changelog
+* Wed Aug 11 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-75
+- fence_gce: add serviceaccount JSON file support
+  Resolves: rhbz#1685814
+
+* Thu May 20 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-72
+- fence_mpath: add watchdog retry support
+  Resolves: rhbz#1922437
+
+* Fri May  7 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-71
+- fence_redfish: add diag action
+  Resolves: rhbz#1920947
+
+* Thu May  6 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-70
+- fence_gce: change default back to cycle to avoid "soft" off
+  Resolves: rhbz#1942363
+
+* Tue May  4 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-69
+- fencing: add "stonith_status_sleep" parameter to set sleep between
+  status calls during STONITH action
+  Resolves: rhbz#1780825
+
+* Fri Apr 30 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-68
+- fence_aws: add "filter" parameter
+  Resolves: rhbz#1941989
+
+* Wed Mar  3 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-67
+- fence_ipmilanplus: new symlink agent with lanplus enabled by default
+  Resolves: rhbz#1925015
+
 * Tue Feb  2 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-65
 - fence_gce: default to onoff
   Resolves: rhbz#1906978
