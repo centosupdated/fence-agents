@@ -32,7 +32,7 @@
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.2.1
-Release: 77%{?alphatag:.%{alphatag}}%{?dist}
+Release: 78%{?alphatag:.%{alphatag}}%{?dist}
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
@@ -142,6 +142,8 @@ Patch93: bz1685814-fence_gce-add-serviceaccount-file-support.patch
 Patch94: bz1728203-bz1874862-fence_ibm_vpc-fence_ibm_powervs.patch
 Patch95: bz1969953-fence_gce-1-add-proxy-support.patch
 Patch96: bz1969953-fence_gce-2-bundled.patch
+Patch97: bz1470827-all-agents-log-exceptions-fail.patch
+Patch98: bz2010710-fence_amt_ws-fix-or-dead-code.patch
 
 %if 0%{?fedora} || 0%{?rhel} > 7
 %global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hds_cb hpblade ibmblade ibm_powervs ibm_vpc ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump lpar mpath redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
@@ -322,6 +324,8 @@ BuildRequires: python3-pip
 %patch94 -p1
 %patch95 -p1
 %patch96 -p1 -F2
+%patch97 -p1
+%patch98 -p1
 
 # prevent compilation of something that won't get used anyway
 sed -i.orig 's|FENCE_ZVM=1|FENCE_ZVM=0|' configure.ac
@@ -1227,6 +1231,12 @@ Fence agent for IBM z/VM over IP.
 %endif
 
 %changelog
+* Tue Oct 19 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-78
+- all agents: log exceptions when failing
+  Resolves: rhbz#1470827
+- fence_amt_ws: fix "or" causing dead code
+  Resolves: rhbz#2010710
+
 * Tue Sep  7 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-77
 - fence_gce: add proxy support
   Resolves: rhbz#1969953
