@@ -79,7 +79,7 @@
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.2.1
-Release: 81%{?alphatag:.%{alphatag}}%{?dist}
+Release: 82%{?alphatag:.%{alphatag}}%{?dist}
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
@@ -123,7 +123,7 @@ Source29: %{ruamelyaml}-%{ruamelyaml_version}.tar.gz
 Source30: %{setuptools}-%{setuptools_version}.tar.gz
 ## required for installation
 Source31: setuptools_scm-6.3.2.tar.gz
-Source32: packaging-21.0.tar.gz
+Source32: packaging-21.2-py3-none-any.whl
 Source33: pyparsing-3.0.1.tar.gz
 Source34: tomli-1.0.1.tar.gz
 ### END
@@ -1368,7 +1368,7 @@ Fence agent for IBM z/VM over IP.
 %endif
 
 %changelog
-* Wed Nov  3 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-81
+* Thu Nov  4 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-82
 - fence_kubevirt: new fence agent
   Resolves: rhbz#1977588
 
