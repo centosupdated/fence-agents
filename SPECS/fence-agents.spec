@@ -79,7 +79,7 @@
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.2.1
-Release: 82%{?alphatag:.%{alphatag}}%{?dist}
+Release: 83%{?alphatag:.%{alphatag}}%{?dist}
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
@@ -234,6 +234,7 @@ Patch102: bz1977588-1-fencing-add-EC_FETCH_VM_UUID.patch
 Patch103: bz1977588-2-fence_kubevirt.patch
 Patch104: bz1977588-3-fence_kubevirt-fix-status.patch
 Patch105: bz1977588-4-fence_kubevirt-power-timeout-40s.patch
+Patch106: bz1963163-fence_zvmip-add-ssl-tls-support.patch
 
 %if 0%{?fedora} || 0%{?rhel} > 7
 %global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hds_cb hpblade ibmblade ibm_powervs ibm_vpc ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump kubevirt lpar mpath redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
@@ -423,6 +424,7 @@ BuildRequires: python3-pip
 %patch103 -p1
 %patch104 -p1 -F1
 %patch105 -p1
+%patch106 -p1
 
 # prevent compilation of something that won't get used anyway
 sed -i.orig 's|FENCE_ZVM=1|FENCE_ZVM=0|' configure.ac
@@ -1368,6 +1370,10 @@ Fence agent for IBM z/VM over IP.
 %endif
 
 %changelog
+* Thu Nov 11 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-83
+- fence_zvmip: add SSL/TLS support
+  Resolves: rhbz#1963163
+
 * Thu Nov  4 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-82
 - fence_kubevirt: new fence agent
   Resolves: rhbz#1977588
