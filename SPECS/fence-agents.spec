@@ -67,7 +67,7 @@
 Name: fence-agents
 Summary: Fence Agents for Red Hat Cluster
 Version: 4.2.1
-Release: 41%{?alphatag:.%{alphatag}}%{?dist}.4
+Release: 41%{?alphatag:.%{alphatag}}%{?dist}.5
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
@@ -139,13 +139,15 @@ Patch64: bz1860545-fence_lpar-fix-long-user-host-issue.patch
 Patch65: bz1862024-fence_evacuate-support-private-flavors.patch
 Patch66: bz1905735-fence_aws-add-imdsv2-support.patch
 Patch67: bz1957762-fence_azure_arm-fix-MSI-support.patch
+Patch68: bz2003189-fence_aws-add-filter-parameter.patch
+
 # bundle patches
 Patch1000: bz1568753-4-fence_gce-bundled-libs.patch
 Patch1001: bz1568753-5-%{oauth2client}-docs-build-fix.patch
 Patch1002: bz1568753-6-%{oauth2client}-python-rsa-to-cryptography.patch
 Patch1003: bz1568753-7-%{keyring}-fix-gnome-version-warning.patch
 
-%if 0%{?rhel}
+%if 0%{?fedora} || 0%{?rhel}
 %global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan lpar mpath kdump redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
 %ifarch x86_64
 %global testagents virsh heuristics_ping aliyun aws azure_arm gce
@@ -239,6 +241,7 @@ BuildRequires:  python-six >= 1.6.1
 %patch65 -p1
 %patch66 -p1
 %patch67 -p1
+%patch68 -p1
 
 # prevent compilation of something that won't get used anyway
 sed -i.orig 's|FENCE_ZVM=1|FENCE_ZVM=0|' configure.ac
@@ -1190,6 +1193,10 @@ The fence-agents-zvm package contains a fence agent for z/VM hypervisors
 %endif
 
 %changelog
+* Tue Oct 19 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-41.5
+- fence_aws: add "filter" parameter
+  Resolves: rhbz#2003189
+
 * Wed May 12 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-41.4
 - fence_azure_arm: fix MSI support
   Resolves: rhbz#1957762
