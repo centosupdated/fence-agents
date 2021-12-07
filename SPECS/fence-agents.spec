@@ -6,10 +6,60 @@
 # keep around ready for later user
 ## global alphatag git0a6184070
 
+# bundles
+%global bundled_lib_dir    bundled
+# kubevirt
+%global openshift		openshift
+%global openshift_version	0.12.1
+%global ruamelyamlclib		ruamel.yaml.clib
+%global ruamelyamlclib_version	0.2.6
+%global kubernetes		kubernetes
+%global kubernetes_version	12.0.1
+%global certifi			certifi
+%global certifi_version		2021.10.8
+%global googleauth		google-auth
+%global googleauth_version	2.3.0
+%global cachetools		cachetools
+%global cachetools_version	4.2.4
+%global pyasn1modules		pyasn1-modules
+%global pyasn1modules_version	0.2.8
+%global pyasn1			pyasn1
+%global pyasn1_version		0.4.8
+%global dateutil		dateutil
+%global dateutil_version	2.8.2
+%global pyyaml			PyYAML
+%global pyyaml_version		6.0
+%global six			six
+%global six_version		1.16.0
+%global urllib3			urllib3
+%global urllib3_version		1.26.7
+%global websocketclient		websocket-client
+%global websocketclient_version	1.2.1
+%global jinja2			Jinja2
+%global jinja2_version		3.0.2
+%global markupsafe		MarkupSafe
+%global markupsafe_version	2.0.1
+%global stringutils		string-utils
+%global stringutils_version	1.0.0
+%global requests		requests
+%global requests_version	2.26.0
+%global chrstnormalizer		charset-normalizer
+%global chrstnormalizer_version	2.0.7
+%global idna			idna
+%global idna_version		3.3
+%global reqstsoauthlib		requests-oauthlib
+%global reqstsoauthlib_version	1.3.0
+%global oauthlib		oauthlib
+%global oauthlib_version	3.1.1
+%global ruamelyaml		ruamel.yaml
+%global ruamelyaml_version	0.17.16
+%global setuptools		setuptools
+%global setuptools_version	58.3.0
+
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.10.0
-Release: 9%{?alphatag:.%{alphatag}}%{?dist}
+Release: 12%{?alphatag:.%{alphatag}}%{?dist}
 License: GPLv2+ and LGPLv2+
 URL: https://github.com/ClusterLabs/fence-agents
 Source0: https://fedorahosted.org/releases/f/e/fence-agents/%{name}-%{version}.tar.gz
@@ -126,6 +176,42 @@ Source1088: pexpect-4.8.0-py2.py3-none-any.whl
 Source1089: ptyprocess-0.7.0-py2.py3-none-any.whl
 Source1090: suds_community-0.8.5-py3-none-any.whl
 ### END ###
+# kubevirt
+## pip download --no-binary :all: openshift "ruamel.yaml.clib>=0.1.2"
+### BEGIN
+Source1091: %{openshift}-%{openshift_version}.tar.gz
+Source1092: %{ruamelyamlclib}-%{ruamelyamlclib_version}.tar.gz
+Source1093: %{kubernetes}-%{kubernetes_version}.tar.gz
+Source1094: %{certifi}-%{certifi_version}.tar.gz
+Source1095: %{googleauth}-%{googleauth_version}.tar.gz
+Source1096: %{cachetools}-%{cachetools_version}.tar.gz
+Source1097: %{pyasn1modules}-%{pyasn1modules_version}.tar.gz
+Source1098: %{pyasn1}-%{pyasn1_version}.tar.gz
+Source1099: python-%{dateutil}-%{dateutil_version}.tar.gz
+Source1100: %{pyyaml}-%{pyyaml_version}.tar.gz
+## rsa is dependency for "pip install",
+## but gets removed to use cryptography lib instead
+Source1101: rsa-4.7.2.tar.gz
+Source1102: %{six}-%{six_version}.tar.gz
+Source1103: %{urllib3}-%{urllib3_version}.tar.gz
+Source1104: %{websocketclient}-%{websocketclient_version}.tar.gz
+Source1105: %{jinja2}-%{jinja2_version}.tar.gz
+Source1106: %{markupsafe}-%{markupsafe_version}.tar.gz
+Source1107: python-%{stringutils}-%{stringutils_version}.tar.gz
+Source1108: %{requests}-%{requests_version}.tar.gz
+Source1109: %{chrstnormalizer}-%{chrstnormalizer_version}.tar.gz
+Source1110: %{idna}-%{idna_version}.tar.gz
+Source1111: %{reqstsoauthlib}-%{reqstsoauthlib_version}.tar.gz
+Source1112: %{oauthlib}-%{oauthlib_version}.tar.gz
+Source1113: %{ruamelyaml}-%{ruamelyaml_version}.tar.gz
+Source1114: %{setuptools}-%{setuptools_version}.tar.gz
+## required for installation
+Source1115: setuptools_scm-6.3.2.tar.gz
+Source1116: packaging-21.2-py3-none-any.whl
+Source1117: poetry-core-1.0.7.tar.gz
+Source1118: pyparsing-3.0.1.tar.gz
+Source1119: tomli-1.0.1.tar.gz
+### END
 
 Patch0: ha-cloud-support-aliyun.patch
 Patch1: ha-cloud-support-aws.patch
@@ -134,8 +220,13 @@ Patch3: ha-cloud-support-google.patch
 Patch4: ha-openstack-support.patch
 Patch5: bundled-pexpect.patch
 Patch6: bundled-suds.patch
+Patch7: bz2010652-fence_azure_arm-fix-sovereign-cloud-msi-support.patch
+Patch8: bz2010709-fence_amt_ws-fix-or-causing-dead-code.patch
+Patch9: bz2000954-1-configure-fix-virt.patch
+Patch10: bz2000954-2-fence_kubevirt.patch
+Patch11: bz2022334-fence_zvmip-add-ssl-tls-support.patch
 
-%global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump lpar mpath redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
+%global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump kubevirt lpar mpath redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
 %ifarch x86_64
 %global testagents virsh heuristics_ping aliyun aws azure_arm gce openstack virt
 %endif
@@ -299,6 +390,11 @@ install -m 0644 agents/virt/fence_virtd.service %{buildroot}/%{_unitdir}/
 %py_byte_compile %{__python3} %{buildroot}%{_datadir}/fence
 %endif
 # XXX unsure if /usr/sbin/fence_* should be compiled as well
+
+# kubevirt
+%{__python3} -m pip install --user --no-index --find-links %{_sourcedir} setuptools-scm
+%{__python3} -m pip install --target %{buildroot}/usr/lib/fence-agents/%{bundled_lib_dir}/kubevirt --no-index --find-links %{_sourcedir} openshift
+rm -rf %{buildroot}/usr/lib/fence-agents/%{bundled_lib_dir}/kubevirt/rsa*
 
 ## tree fix up
 # fix libfence permissions
@@ -975,6 +1071,41 @@ Fence agent for use with kdump crash recovery service.
 %{_mandir}/man8/fence_kdump.8*
 %{_mandir}/man8/fence_kdump_send.8*
 
+%package kubevirt
+License: GPLv2+ and LGPLv2+ and ASL 2.0 and BSD and BSD-2-Clause and BSD-3-Clause and ISC and MIT and MPL-2.0
+Summary: Fence agent for KubeVirt platform
+Requires: fence-agents-common = %{version}-%{release}
+Provides: bundled(python3-%{openshift}) = %{openshift_version}
+Provides: bundled(python3-%{ruamelyamlclib}) = %{ruamelyamlclib_version}
+Provides: bundled(python3-%{kubernetes}) = %{kubernetes_version}
+Provides: bundled(python3-%{certifi}) = %{certifi_version}
+Provides: bundled(python3-%{googleauth}) = %{googleauth_version}
+Provides: bundled(python3-%{cachetools}) = %{cachetools_version}
+Provides: bundled(python3-%{pyasn1modules}) = %{pyasn1modules_version}
+Provides: bundled(python3-%{pyasn1}) = %{pyasn1_version}
+Provides: bundled(python3-%{dateutil}) = %{dateutil_version}
+Provides: bundled(python3-%{pyyaml}) = %{pyyaml_version}
+Provides: bundled(python3-%{six}) = %{six_version}
+Provides: bundled(python3-%{urllib3}) = %{urllib3_version}
+Provides: bundled(python3-%{websocketclient}) = %{websocketclient_version}
+Provides: bundled(python3-%{jinja2}) = %{jinja2_version}
+Provides: bundled(python3-%{markupsafe}) = %{markupsafe_version}
+Provides: bundled(python3-%{stringutils}) = %{stringutils_version}
+Provides: bundled(python3-%{requests}) = %{requests_version}
+Provides: bundled(python3-%{chrstnormalizer}) = %{chrstnormalizer_version}
+Provides: bundled(python3-%{idna}) = %{idna_version}
+Provides: bundled(python3-%{reqstsoauthlib}) = %{reqstsoauthlib_version}
+Provides: bundled(python3-%{oauthlib}) = %{oauthlib_version}
+Provides: bundled(python3-%{ruamelyaml}) = %{ruamelyaml_version}
+Provides: bundled(python3-%{setuptools}) = %{setuptools_version}
+%description kubevirt
+Fence agent for KubeVirt platform.
+%files kubevirt
+%{_sbindir}/fence_kubevirt
+%{_mandir}/man8/fence_kubevirt.8*
+# bundled libraries
+/usr/lib/fence-agents/%{bundled_lib_dir}/kubevirt
+
 %package lpar
 License: GPLv2+ and LGPLv2+
 Summary: Fence agent for IBM LPAR
@@ -1272,6 +1403,20 @@ are located on corosync cluster nodes.
 %endif
 
 %changelog
+* Thu Nov 11 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-12
+- fence_zvmip: add SSL/TLS support
+  Resolves: rhbz#2022334
+
+* Mon Nov  8 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-11
+- fence_kubevirt: new fence agent
+  Resolves: rhbz#2000954
+
+* Tue Oct  5 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-10
+- fence_azure_arm: fix sovereign cloud and MSI support
+  Resolves: rhbz#2010652
+- fence_amt_ws: fix "or" causing dead code
+  Resolves: rhbz#2010709
+
 * Tue Aug 31 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-9
 - Only build fence-virt subpackages for x86_64 arch
   Resolves: rhbz#1965988
@@ -1418,7 +1563,6 @@ are located on corosync cluster nodes.
 
 * Thu Aug  3 2017 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.0.24-9
 - Fix encoding for pexpect with Python 3.6
-
   Resolves: rhbz#1473908
 
 * Wed Aug 02 2017 Fedora Release Engineering <releng@fedoraproject.org> - 4.0.24-8
