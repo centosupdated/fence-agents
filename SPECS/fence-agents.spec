@@ -59,7 +59,7 @@
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.10.0
-Release: 12%{?alphatag:.%{alphatag}}%{?dist}
+Release: 13%{?alphatag:.%{alphatag}}%{?dist}
 License: GPLv2+ and LGPLv2+
 URL: https://github.com/ClusterLabs/fence-agents
 Source0: https://fedorahosted.org/releases/f/e/fence-agents/%{name}-%{version}.tar.gz
@@ -221,10 +221,11 @@ Patch4: ha-openstack-support.patch
 Patch5: bundled-pexpect.patch
 Patch6: bundled-suds.patch
 Patch7: bz2010652-fence_azure_arm-fix-sovereign-cloud-msi-support.patch
-Patch8: bz2010709-fence_amt_ws-fix-or-causing-dead-code.patch
-Patch9: bz2000954-1-configure-fix-virt.patch
-Patch10: bz2000954-2-fence_kubevirt.patch
-Patch11: bz2022334-fence_zvmip-add-ssl-tls-support.patch
+Patch8: bz2010709-1-fence_amt_ws-fix-or-causing-dead-code.patch
+Patch9: bz2010709-2-fence_amt_ws-boot-option.patch
+Patch10: bz2000954-1-configure-fix-virt.patch
+Patch11: bz2000954-2-fence_kubevirt.patch
+Patch12: bz2022334-fence_zvmip-add-ssl-tls-support.patch
 
 %global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump kubevirt lpar mpath redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
 %ifarch x86_64
@@ -1403,6 +1404,10 @@ are located on corosync cluster nodes.
 %endif
 
 %changelog
+* Thu Dec  2 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-13
+- fence_amt_ws: fix "or" causing dead code
+  Resolves: rhbz#2010709
+
 * Thu Nov 11 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-12
 - fence_zvmip: add SSL/TLS support
   Resolves: rhbz#2022334
@@ -1414,8 +1419,6 @@ are located on corosync cluster nodes.
 * Tue Oct  5 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-10
 - fence_azure_arm: fix sovereign cloud and MSI support
   Resolves: rhbz#2010652
-- fence_amt_ws: fix "or" causing dead code
-  Resolves: rhbz#2010709
 
 * Tue Aug 31 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-9
 - Only build fence-virt subpackages for x86_64 arch
