@@ -59,7 +59,7 @@
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.10.0
-Release: 13%{?alphatag:.%{alphatag}}%{?dist}
+Release: 14%{?alphatag:.%{alphatag}}%{?dist}
 License: GPLv2+ and LGPLv2+
 URL: https://github.com/ClusterLabs/fence-agents
 Source0: https://fedorahosted.org/releases/f/e/fence-agents/%{name}-%{version}.tar.gz
@@ -226,6 +226,8 @@ Patch9: bz2010709-2-fence_amt_ws-boot-option.patch
 Patch10: bz2000954-1-configure-fix-virt.patch
 Patch11: bz2000954-2-fence_kubevirt.patch
 Patch12: bz2022334-fence_zvmip-add-ssl-tls-support.patch
+Patch13: bz2029791-1-fence_openstack-add-ssl-insecure.patch
+Patch14: bz2029791-2-fence_openstack-cacert-default.patch
 
 %global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump kubevirt lpar mpath redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
 %ifarch x86_64
@@ -596,7 +598,7 @@ Support libraries for Fence Agents.
 %endif
 
 %package all
-License: GPLv2+, LGPLv2+ and ASL 2.0
+License: GPLv2+ and LGPLv2+ and ASL 2.0
 Summary: Set of unified programs capable of host isolation ("fencing")
 Requires: %{allfenceagents}
 %ifarch ppc64le
@@ -1404,6 +1406,10 @@ are located on corosync cluster nodes.
 %endif
 
 %changelog
+* Tue Jan 11 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-14
+- fence_openstack: add --ssl-insecure
+  Resolves: rhbz#2029791
+
 * Thu Dec  2 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-13
 - fence_amt_ws: fix "or" causing dead code
   Resolves: rhbz#2010709
