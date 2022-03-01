@@ -59,7 +59,7 @@
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.10.0
-Release: 14%{?alphatag:.%{alphatag}}%{?dist}
+Release: 18%{?alphatag:.%{alphatag}}%{?dist}
 License: GPLv2+ and LGPLv2+
 URL: https://github.com/ClusterLabs/fence-agents
 Source0: https://fedorahosted.org/releases/f/e/fence-agents/%{name}-%{version}.tar.gz
@@ -228,8 +228,13 @@ Patch11: bz2000954-2-fence_kubevirt.patch
 Patch12: bz2022334-fence_zvmip-add-ssl-tls-support.patch
 Patch13: bz2029791-1-fence_openstack-add-ssl-insecure.patch
 Patch14: bz2029791-2-fence_openstack-cacert-default.patch
+Patch15: bz2000954-3-fence_kubevirt-get-namespace-from-context.patch
+Patch16: bz2041933-bz2041935-1-fence_openstack-clouds-openrc.patch
+Patch17: bz2041933-bz2041935-2-fence_openstack-clouds-openrc.patch
+Patch18: bz2042496-fence_ibm_vpc-fence_ibm_powervs.patch
+Patch19: bz2022334-fence_zvmip-add-disable-ssl.patch
 
-%global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump kubevirt lpar mpath redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
+%global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hpblade ibmblade ibm_powervs ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump kubevirt lpar mpath redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
 %ifarch x86_64
 %global testagents virsh heuristics_ping aliyun aws azure_arm gce openstack virt
 %endif
@@ -338,7 +343,27 @@ BuildRequires: %{systemd_units}
 
 %prep
 %setup -q -n %{name}-%{version}%{?rcver:%{rcver}}%{?numcomm:.%{numcomm}}%{?alphatag:-%{alphatag}}%{?dirty:-%{dirty}}
-%autopatch -p1
+%patch0 -p1
+%patch1 -p1
+%patch2 -p1
+%patch3 -p1
+%patch4 -p1
+%patch5 -p1
+%patch6 -p1
+%patch7 -p1
+%patch8 -p1
+%patch9 -p1
+%patch10 -p1
+%patch11 -p1
+%patch12 -p1
+%patch13 -p1
+%patch14 -p1
+%patch15 -p1 -F2
+%patch16 -p1 -F1
+%patch17 -p1
+%patch18 -p1
+%patch19 -p1
+
 # prevent compilation of something that won't get used anyway
 sed -i.orig 's|FENCE_ZVM=1|FENCE_ZVM=0|' configure.ac
 
@@ -926,6 +951,17 @@ via the SNMP protocol.
 %{_sbindir}/fence_ibmblade
 %{_mandir}/man8/fence_ibmblade.8*
 
+%package ibm-powervs
+License: GPLv2+ and LGPLv2+
+Summary: Fence agent for IBM PowerVS
+Requires: fence-agents-common = %{version}-%{release}
+BuildArch: noarch
+%description ibm-powervs
+Fence agent for IBM PowerVS that are accessed via REST API.
+%files ibm-powervs
+%{_sbindir}/fence_ibm_powervs
+%{_mandir}/man8/fence_ibm_powervs.8*
+
 %package ifmib
 License: GPLv2+ and LGPLv2+
 Summary: Fence agent for devices with IF-MIB interfaces
@@ -1406,6 +1442,23 @@ are located on corosync cluster nodes.
 %endif
 
 %changelog
+* Fri Feb 11 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-18
+- fence_zvmip: add SSL/TLS support
+  Resolves: rhbz#2022334
+
+* Mon Feb  7 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-17
+- fence_ibm_powervs: new fence agent
+  Resolves: rhbz#2042496
+
+* Wed Jan 19 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-16
+- fence_openstack: add support for reading config from clouds.yaml
+  and openrc
+  Resolves: rhbz#2041933, rhbz#2041935
+
+* Mon Jan 17 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-15
+- fence_kubevirt: new fence agent
+  Resolves: rhbz#2000954
+
 * Tue Jan 11 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-14
 - fence_openstack: add --ssl-insecure
   Resolves: rhbz#2029791
@@ -1413,14 +1466,6 @@ are located on corosync cluster nodes.
 * Thu Dec  2 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-13
 - fence_amt_ws: fix "or" causing dead code
   Resolves: rhbz#2010709
-
-* Thu Nov 11 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-12
-- fence_zvmip: add SSL/TLS support
-  Resolves: rhbz#2022334
-
-* Mon Nov  8 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-11
-- fence_kubevirt: new fence agent
-  Resolves: rhbz#2000954
 
 * Tue Oct  5 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-10
 - fence_azure_arm: fix sovereign cloud and MSI support
