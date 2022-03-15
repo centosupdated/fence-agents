@@ -25,11 +25,32 @@
 %global aliyunsdkvpc		aliyun-python-sdk-vpc
 %global aliyunsdkvpc_version	3.0.2
 %global aliyunsdkvpc_dir	%{bundled_lib_dir}/aliyun/%{aliyunsdkvpc}
+# aws
+%global botocore			botocore
+%global botocore_version		1.23.46
+%global urllib3 			urllib3
+%global urllib3_version 		1.26.7
+%global requests			requests
+%global requests_version		2.26.0
+%global certifi 			certifi
+%global certifi_version 		2021.10.8
+%global chrstnormalizer 		charset-normalizer
+%global chrstnormalizer_version 	2.0.7
+%global idna				idna
+%global idna_version			3.3
+%global chardet 			chardet
+%global chardet_version 		4.0.0
+%global dateutil			dateutil
+%global dateutil_version		2.8.2
+%global six				six
+%global six_version			1.16.0
+%global jmespath			jmespath
+%global jmespath_version		0.10.0
 
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.2.1
-Release: 75%{?alphatag:.%{alphatag}}%{?dist}
+Release: 75%{?alphatag:.%{alphatag}}%{?dist}.2
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
@@ -38,6 +59,22 @@ Source1: %{pycryptodome}-%{pycryptodome_version}.tar.gz
 Source2: %{aliyunsdkcore}-%{aliyunsdkcore_version}.tar.gz
 Source3: %{aliyunsdkecs}-%{aliyunsdkecs_version}.tar.gz
 Source4: %{aliyunsdkvpc}-%{aliyunsdkvpc_version}.tar.gz
+# aws
+Source5: %{botocore}-%{botocore_version}.tar.gz
+Source6: %{urllib3}-%{urllib3_version}.tar.gz
+Source7: %{requests}-%{requests_version}.tar.gz
+Source8: %{certifi}-%{certifi_version}.tar.gz
+Source9: %{chrstnormalizer}-%{chrstnormalizer_version}.tar.gz
+Source10: %{idna}-%{idna_version}.tar.gz
+Source11: %{chardet}-%{chardet_version}.tar.gz
+Source12: python-%{dateutil}-%{dateutil_version}.tar.gz
+Source13: %{six}-%{six_version}.tar.gz
+Source14: %{jmespath}-%{jmespath_version}.tar.gz
+## for build process only
+Source15: setuptools_scm-6.3.2.tar.gz
+Source16: packaging-21.2-py3-none-any.whl
+Source17: pyparsing-2.4.7-py2.py3-none-any.whl
+Source18: tomli-1.0.1.tar.gz
 Patch0: fence_impilan-fence_ilo_ssh-add-ilo5-support.patch
 Patch1: fence_mpath-watchdog-support.patch
 Patch2: fence_ilo3-fence_ipmilan-show-correct-default-method.patch
@@ -132,6 +169,7 @@ Patch90: bz1920947-fence_redfish-2-add-diag-action-logic.patch
 Patch91: bz1920947-fence_redfish-3-fix-typo.patch
 Patch92: bz1922437-fence_mpath-watchdog-retry-support.patch
 Patch93: bz1685814-fence_gce-add-serviceaccount-file-support.patch
+Patch94: bz2052627-fence_aws-botocore-bundled.patch
 
 %if 0%{?fedora} || 0%{?rhel} > 7
 %global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hds_cb hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump lpar mpath redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
@@ -200,7 +238,7 @@ BuildRequires: gnutls-utils
 BuildRequires: python3-devel
 BuildRequires: python3-pexpect python3-pycurl python3-requests
 BuildRequires: python3-suds openwsman-python3 python3-boto3
-BuildRequires: python3-google-api-client
+BuildRequires: python3-google-api-client python3-pip
 
 # turn off the brp-python-bytecompile script
 # (for F28+ or equivalent, the latter is the preferred form)
@@ -303,6 +341,7 @@ BuildRequires: python3-google-api-client
 %patch91 -p1
 %patch92 -p1
 %patch93 -p1
+%patch94 -p1
 
 # prevent compilation of something that won't get used anyway
 sed -i.orig 's|FENCE_ZVM=1|FENCE_ZVM=0|' configure.ac
@@ -386,6 +425,14 @@ popd
 pushd %{aliyunsdkvpc_dir}
 %{__python3} setup.py install -O1 --skip-build --root %{buildroot} --install-lib /usr/lib/fence-agents/%{bundled_lib_dir}/aliyun
 popd
+%endif
+
+# aws
+%ifarch x86_64
+%{__python3} -m pip install --user --no-index --find-links %{_sourcedir} setuptools-scm
+%{__python3} -m pip install --user --no-index --find-links %{_sourcedir} jmespath
+%{__python3} -m pip install --target %{buildroot}/usr/lib/fence-agents/%{bundled_lib_dir}/aws --no-index --find-links %{_sourcedir} botocore
+%{__python3} -m pip install --target %{buildroot}/usr/lib/fence-agents/%{bundled_lib_dir}/aws --no-index --find-links %{_sourcedir} requests
 %endif
 
 ## tree fix up
@@ -538,6 +585,16 @@ Group: System Environment/Base
 Summary: Fence agent for Amazon AWS
 Requires: fence-agents-common >= %{version}-%{release}
 Requires: python3-boto3
+Provides: bundled(python3-%{botocore}) = %{botocore_version}
+Provides: bundled(python3-%{urllib3}) = %{urllib3_version}
+Provides: bundled(python3-%{requests}) = %{requests_version}
+Provides: bundled(python3-%{certifi}) = %{certifi_version}
+Provides: bundled(python3-%{chrstnormalizer}) = %{chrstnormalizer_version}
+Provides: bundled(python3-%{idna}) = %{idna_version}
+Provides: bundled(python3-%{chardet}) = %{chardet_version}
+Provides: bundled(python3-%{dateutil}) = %{dateutil_version}
+Provides: bundled(python3-%{six}) = %{six_version}
+Provides: bundled(python3-%{jmespath}) = %{jmespath_version}
 Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
 %description aws
@@ -545,6 +602,8 @@ Fence agent for Amazon AWS instances.
 %files aws
 %{_sbindir}/fence_aws
 %{_mandir}/man8/fence_aws.8*
+# bundled libraries
+/usr/lib/fence-agents/%{bundled_lib_dir}/aws
 %endif
 
 %ifarch x86_64
@@ -1175,6 +1234,10 @@ Fence agent for IBM z/VM over IP.
 %endif
 
 %changelog
+* Fri Feb 11 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-75.2
+- fence_aws: upgrade botocore to fix IMDSv2 support
+  Resolves: rhbz#2052627
+
 * Wed Aug 11 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-75
 - fence_gce: add serviceaccount JSON file support
   Resolves: rhbz#1685814
