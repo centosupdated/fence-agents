@@ -25,19 +25,121 @@
 %global aliyunsdkvpc		aliyun-python-sdk-vpc
 %global aliyunsdkvpc_version	3.0.2
 %global aliyunsdkvpc_dir	%{bundled_lib_dir}/aliyun/%{aliyunsdkvpc}
+# aws
+%global botocore		botocore
+%global botocore_version	1.23.46
+%global chardet 		chardet
+%global chardet_version 	4.0.0
+## for pip install only
+%global jmespath		jmespath
+%global jmespath_version	0.10.0
+# google cloud
+%global httplib2		httplib2
+%global httplib2_version	0.19.1
+# kubevirt
+%global openshift		openshift
+%global openshift_version	0.12.1
+%global ruamelyamlclib		ruamel.yaml.clib
+%global ruamelyamlclib_version	0.2.6
+%global kubernetes		kubernetes
+%global kubernetes_version	12.0.1
+%global certifi			certifi
+%global certifi_version		2021.10.8
+%global googleauth		google-auth
+%global googleauth_version	2.3.0
+%global cachetools		cachetools
+%global cachetools_version	4.2.4
+%global pyasn1modules		pyasn1-modules
+%global pyasn1modules_version	0.2.8
+%global pyasn1			pyasn1
+%global pyasn1_version		0.4.8
+%global dateutil		dateutil
+%global dateutil_version	2.8.2
+%global pyyaml			PyYAML
+%global pyyaml_version		6.0
+%global six			six
+%global six_version		1.16.0
+%global urllib3			urllib3
+%global urllib3_version		1.26.7
+%global websocketclient		websocket-client
+%global websocketclient_version	1.2.1
+%global jinja2			Jinja2
+%global jinja2_version		3.0.2
+%global markupsafe		MarkupSafe
+%global markupsafe_version	2.0.1
+%global stringutils		string-utils
+%global stringutils_version	1.0.0
+%global requests		requests
+%global requests_version	2.26.0
+%global chrstnormalizer		charset-normalizer
+%global chrstnormalizer_version	2.0.7
+%global idna			idna
+%global idna_version		3.3
+%global reqstsoauthlib		requests-oauthlib
+%global reqstsoauthlib_version	1.3.0
+%global oauthlib		oauthlib
+%global oauthlib_version	3.1.1
+%global ruamelyaml		ruamel.yaml
+%global ruamelyaml_version	0.17.16
+%global setuptools		setuptools
+%global setuptools_version	58.3.0
 
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.2.1
-Release: 75%{?alphatag:.%{alphatag}}%{?dist}
+Release: 88%{?alphatag:.%{alphatag}}%{?dist}
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
 Source0: https://fedorahosted.org/releases/f/e/fence-agents/%{name}-%{version}.tar.gz
+# aliyun
 Source1: %{pycryptodome}-%{pycryptodome_version}.tar.gz
 Source2: %{aliyunsdkcore}-%{aliyunsdkcore_version}.tar.gz
 Source3: %{aliyunsdkecs}-%{aliyunsdkecs_version}.tar.gz
 Source4: %{aliyunsdkvpc}-%{aliyunsdkvpc_version}.tar.gz
+# google cloud
+Source5: %{httplib2}-%{httplib2_version}-py3-none-any.whl
+Source6: pyparsing-2.4.7-py2.py3-none-any.whl
+# aws
+Source7: %{botocore}-%{botocore_version}.tar.gz
+Source8: %{jmespath}-%{jmespath_version}.tar.gz
+Source9: %{chardet}-%{chardet_version}.tar.gz
+# kubevirt
+## pip download --no-binary :all: openshift "ruamel.yaml.clib>=0.1.2"
+### BEGIN
+Source10: %{openshift}-%{openshift_version}.tar.gz
+Source11: %{ruamelyamlclib}-%{ruamelyamlclib_version}.tar.gz
+Source12: %{kubernetes}-%{kubernetes_version}.tar.gz
+Source13: %{certifi}-%{certifi_version}.tar.gz
+Source14: %{googleauth}-%{googleauth_version}.tar.gz
+Source15: %{cachetools}-%{cachetools_version}.tar.gz
+Source16: %{pyasn1modules}-%{pyasn1modules_version}.tar.gz
+Source17: %{pyasn1}-%{pyasn1_version}.tar.gz
+Source18: python-%{dateutil}-%{dateutil_version}.tar.gz
+Source19: %{pyyaml}-%{pyyaml_version}.tar.gz
+## rsa is dependency for "pip install",
+## but gets removed to use cryptography lib instead
+Source20: rsa-4.7.2.tar.gz
+Source21: %{six}-%{six_version}.tar.gz
+Source22: %{urllib3}-%{urllib3_version}.tar.gz
+Source23: %{websocketclient}-%{websocketclient_version}.tar.gz
+Source24: %{jinja2}-%{jinja2_version}.tar.gz
+Source25: %{markupsafe}-%{markupsafe_version}.tar.gz
+Source26: python-%{stringutils}-%{stringutils_version}.tar.gz
+Source27: %{requests}-%{requests_version}.tar.gz
+Source28: %{chrstnormalizer}-%{chrstnormalizer_version}.tar.gz
+Source29: %{idna}-%{idna_version}.tar.gz
+Source30: %{reqstsoauthlib}-%{reqstsoauthlib_version}.tar.gz
+Source31: %{oauthlib}-%{oauthlib_version}.tar.gz
+Source32: %{ruamelyaml}-%{ruamelyaml_version}.tar.gz
+Source33: %{setuptools}-%{setuptools_version}.tar.gz
+## required for installation
+Source34: setuptools_scm-6.3.2.tar.gz
+Source35: packaging-21.2-py3-none-any.whl
+Source36: pyparsing-3.0.1.tar.gz
+Source37: tomli-1.0.1.tar.gz
+### END
+
 Patch0: fence_impilan-fence_ilo_ssh-add-ilo5-support.patch
 Patch1: fence_mpath-watchdog-support.patch
 Patch2: fence_ilo3-fence_ipmilan-show-correct-default-method.patch
@@ -132,9 +234,24 @@ Patch90: bz1920947-fence_redfish-2-add-diag-action-logic.patch
 Patch91: bz1920947-fence_redfish-3-fix-typo.patch
 Patch92: bz1922437-fence_mpath-watchdog-retry-support.patch
 Patch93: bz1685814-fence_gce-add-serviceaccount-file-support.patch
+Patch94: bz1728203-bz1874862-fence_ibm_vpc-fence_ibm_powervs.patch
+Patch95: bz1969953-fence_gce-1-add-proxy-support.patch
+Patch96: bz1969953-fence_gce-2-bundled.patch
+Patch97: bz1470827-all-agents-log-exceptions-fail.patch
+Patch98: bz2010710-1-fence_amt_ws-fix-or-dead-code.patch
+Patch99: bz2010710-2-fence_amt_ws-boot-option.patch
+Patch100: bz1969953-fence_gce-3-fix-httplib2-import.patch
+Patch101: bz1971683-fence_sbd-dont-spam-logs-disable-timeout.patch
+Patch102: bz1977588-1-fencing-add-EC_FETCH_VM_UUID.patch
+Patch103: bz1977588-2-fence_kubevirt.patch
+Patch104: bz1977588-3-fence_kubevirt-fix-status.patch
+Patch105: bz1977588-4-fence_kubevirt-power-timeout-40s.patch
+Patch106: bz1963163-fence_zvmip-add-ssl-tls-support.patch
+Patch107: bz1977588-5-fence_kubevirt-get-namespace-from-context.patch
+Patch108: bz2048857-fence_aws-botocore-bundled.patch
 
 %if 0%{?fedora} || 0%{?rhel} > 7
-%global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hds_cb hpblade ibmblade ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump lpar mpath redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
+%global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hds_cb hpblade ibmblade ibm_powervs ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump kubevirt lpar mpath redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
 %ifarch x86_64
 %global testagents virsh heuristics_ping aliyun aws azure_arm gce
 %endif
@@ -200,7 +317,7 @@ BuildRequires: gnutls-utils
 BuildRequires: python3-devel
 BuildRequires: python3-pexpect python3-pycurl python3-requests
 BuildRequires: python3-suds openwsman-python3 python3-boto3
-BuildRequires: python3-google-api-client
+BuildRequires: python3-google-api-client python3-pip python3-wheel python3-jinja2
 
 # turn off the brp-python-bytecompile script
 # (for F28+ or equivalent, the latter is the preferred form)
@@ -303,6 +420,21 @@ BuildRequires: python3-google-api-client
 %patch91 -p1
 %patch92 -p1
 %patch93 -p1
+%patch94 -p1
+%patch95 -p1
+%patch96 -p1 -F2
+%patch97 -p1
+%patch98 -p1
+%patch99 -p1
+%patch100 -p1
+%patch101 -p1
+%patch102 -p1
+%patch103 -p1
+%patch104 -p1 -F1
+%patch105 -p1
+%patch106 -p1
+%patch107 -p1
+%patch108 -p1
 
 # prevent compilation of something that won't get used anyway
 sed -i.orig 's|FENCE_ZVM=1|FENCE_ZVM=0|' configure.ac
@@ -386,7 +518,26 @@ popd
 pushd %{aliyunsdkvpc_dir}
 %{__python3} setup.py install -O1 --skip-build --root %{buildroot} --install-lib /usr/lib/fence-agents/%{bundled_lib_dir}/aliyun
 popd
+
+# google cloud
+## for httplib2 install only
+%{__python3} -m pip install --user --no-index --find-links %{_sourcedir} pyparsing
+%{__python3} -m pip install --target %{buildroot}/usr/lib/fence-agents/%{bundled_lib_dir}/google --no-index --find-links %{_sourcedir} httplib2
 %endif
+
+# aws/kubevirt
+%{__python3} -m pip install --user --no-index --find-links %{_sourcedir} setuptools-scm
+
+# aws
+%ifarch x86_64
+%{__python3} -m pip install --user --no-index --find-links %{_sourcedir} jmespath
+%{__python3} -m pip install --target %{buildroot}/usr/lib/fence-agents/%{bundled_lib_dir}/aws --no-index --find-links %{_sourcedir} botocore
+%{__python3} -m pip install --target %{buildroot}/usr/lib/fence-agents/%{bundled_lib_dir}/aws --no-index --find-links %{_sourcedir} requests
+%endif
+
+# kubevirt
+%{__python3} -m pip install --target %{buildroot}/usr/lib/fence-agents/%{bundled_lib_dir}/kubevirt --no-index --find-links %{_sourcedir} openshift
+rm -rf %{buildroot}/usr/lib/fence-agents/%{bundled_lib_dir}/kubevirt/rsa*
 
 ## tree fix up
 # fix libfence permissions
@@ -538,6 +689,16 @@ Group: System Environment/Base
 Summary: Fence agent for Amazon AWS
 Requires: fence-agents-common >= %{version}-%{release}
 Requires: python3-boto3
+Provides: bundled(python3-%{botocore}) = %{botocore_version}
+Provides: bundled(python3-%{urllib3}) = %{urllib3_version}
+Provides: bundled(python3-%{requests}) = %{requests_version}
+Provides: bundled(python3-%{certifi}) = %{certifi_version}
+Provides: bundled(python3-%{chrstnormalizer}) = %{chrstnormalizer_version}
+Provides: bundled(python3-%{idna}) = %{idna_version}
+Provides: bundled(python3-%{chardet}) = %{chardet_version}
+Provides: bundled(python3-%{dateutil}) = %{dateutil_version}
+Provides: bundled(python3-%{six}) = %{six_version}
+Provides: bundled(python3-%{jmespath}) = %{jmespath_version}
 Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
 %description aws
@@ -545,6 +706,8 @@ Fence agent for Amazon AWS instances.
 %files aws
 %{_sbindir}/fence_aws
 %{_mandir}/man8/fence_aws.8*
+# bundled libraries
+/usr/lib/fence-agents/%{bundled_lib_dir}/aws
 %endif
 
 %ifarch x86_64
@@ -721,12 +884,14 @@ via the HTTP(s) protocol.
 
 %ifarch x86_64
 %package gce
-License: GPLv2+ and LGPLv2+
+License: GPLv2+ and LGPLv2+ and MIT
 Group: System Environment/Base
 Summary: Fence agent for GCE (Google Cloud Engine)
 Requires: fence-agents-common >= %{version}-%{release}
 Requires: python3-google-api-client
 Requires: python3-pysocks
+# google cloud
+Provides: bundled(python-httplib2) = %{httplib2_version}
 Obsoletes: %{name} < %{version}-%{release}
 BuildArch: noarch
 %description gce
@@ -734,6 +899,8 @@ Fence agent for GCE (Google Cloud Engine) instances.
 %files gce
 %{_sbindir}/fence_gce
 %{_mandir}/man8/fence_gce.8*
+# bundled libraries
+/usr/lib/fence-agents/%{bundled_lib_dir}/google
 %endif
 
 %package heuristics-ping
@@ -786,6 +953,18 @@ via the SNMP protocol.
 %files ibmblade
 %{_sbindir}/fence_ibmblade
 %{_mandir}/man8/fence_ibmblade.8*
+
+%package ibm-powervs
+License: GPLv2+ and LGPLv2+
+Group: System Environment/Base
+Summary: Fence agent for IBM PowerVS
+Requires: fence-agents-common = %{version}-%{release}
+BuildArch: noarch
+%description ibm-powervs
+Fence agent for IBM PowerVS that are accessed via REST API.
+%files ibm-powervs
+%{_sbindir}/fence_ibm_powervs
+%{_mandir}/man8/fence_ibm_powervs.8*
 
 %package ifmib
 License: GPLv2+ and LGPLv2+
@@ -953,6 +1132,41 @@ Fence agent for use with kdump crash recovery service.
 %{_libexecdir}/fence_kdump_send
 %{_mandir}/man8/fence_kdump.8*
 %{_mandir}/man8/fence_kdump_send.8*
+
+%package kubevirt
+License: GPLv2+ and LGPLv2+ and ASL 2.0 and BSD and BSD-2-Clause and BSD-3-Clause and ISC and MIT and MPL-2.0
+Summary: Fence agent for KubeVirt platform
+Requires: fence-agents-common = %{version}-%{release}
+Provides: bundled(python3-%{openshift}) = %{openshift_version}
+Provides: bundled(python3-%{ruamelyamlclib}) = %{ruamelyamlclib_version}
+Provides: bundled(python3-%{kubernetes}) = %{kubernetes_version}
+Provides: bundled(python3-%{certifi}) = %{certifi_version}
+Provides: bundled(python3-%{googleauth}) = %{googleauth_version}
+Provides: bundled(python3-%{cachetools}) = %{cachetools_version}
+Provides: bundled(python3-%{pyasn1modules}) = %{pyasn1modules_version}
+Provides: bundled(python3-%{pyasn1}) = %{pyasn1_version}
+Provides: bundled(python3-%{dateutil}) = %{dateutil_version}
+Provides: bundled(python3-%{pyyaml}) = %{pyyaml_version}
+Provides: bundled(python3-%{six}) = %{six_version}
+Provides: bundled(python3-%{urllib3}) = %{urllib3_version}
+Provides: bundled(python3-%{websocketclient}) = %{websocketclient_version}
+Provides: bundled(python3-%{jinja2}) = %{jinja2_version}
+Provides: bundled(python3-%{markupsafe}) = %{markupsafe_version}
+Provides: bundled(python3-%{stringutils}) = %{stringutils_version}
+Provides: bundled(python3-%{requests}) = %{requests_version}
+Provides: bundled(python3-%{chrstnormalizer}) = %{chrstnormalizer_version}
+Provides: bundled(python3-%{idna}) = %{idna_version}
+Provides: bundled(python3-%{reqstsoauthlib}) = %{reqstsoauthlib_version}
+Provides: bundled(python3-%{oauthlib}) = %{oauthlib_version}
+Provides: bundled(python3-%{ruamelyaml}) = %{ruamelyaml_version}
+Provides: bundled(python3-%{setuptools}) = %{setuptools_version}
+%description kubevirt
+Fence agent for KubeVirt platform.
+%files kubevirt
+%{_sbindir}/fence_kubevirt
+%{_mandir}/man8/fence_kubevirt.8*
+# bundled libraries
+/usr/lib/fence-agents/%{bundled_lib_dir}/kubevirt
 
 %package lpar
 License: GPLv2+ and LGPLv2+
@@ -1175,6 +1389,36 @@ Fence agent for IBM z/VM over IP.
 %endif
 
 %changelog
+* Fri Feb 11 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-88
+- fence_aws: upgrade botocore to fix IMDSv2 support
+  Resolves: rhbz#2048857
+
+* Wed Jan 19 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-85
+- fence_ibm_powervs: new fence agent
+  Resolves: rhbz#1874862
+
+* Mon Jan 17 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-84
+- fence_kubevirt: new fence agent
+  Resolves: rhbz#1977588
+
+* Thu Nov 11 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-83
+- fence_zvmip: add SSL/TLS support
+  Resolves: rhbz#1963163
+
+* Tue Nov  2 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-80
+- fence_sbd: dont spam logs when disable_timeout is enabled
+  Resolves: rhbz#1971683
+
+* Wed Oct 27 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-79
+- fence_amt_ws: fix "or" causing dead code
+  Resolves: rhbz#2010710
+- fence_gce: add proxy support
+  Resolves: rhbz#1969953
+
+* Tue Oct 19 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-78
+- all agents: log exceptions when failing
+  Resolves: rhbz#1470827
+
 * Wed Aug 11 2021 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-75
 - fence_gce: add serviceaccount JSON file support
   Resolves: rhbz#1685814
