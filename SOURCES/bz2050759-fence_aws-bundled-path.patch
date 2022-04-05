@@ -1,0 +1,11 @@
+--- fence-agents-4.2.1/agents/aws/fence_aws.py	2022-02-04 15:24:53.059127665 +0100
++++ fence_aws	2022-02-04 15:26:16.920317885 +0100
+@@ -7,6 +7,8 @@
+ from fencing import *
+ from fencing import fail, fail_usage, run_delay, EC_STATUS, SyslogLibHandler
+ 
++sys.path.insert(0, '/usr/lib/fence-agents/bundled')
++
+ import requests
+ import boto3
+ from requests import HTTPError
