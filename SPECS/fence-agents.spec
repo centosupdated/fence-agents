@@ -87,7 +87,7 @@
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.2.1
-Release: 89%{?alphatag:.%{alphatag}}%{?dist}
+Release: 93%{?alphatag:.%{alphatag}}%{?dist}
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
@@ -136,9 +136,40 @@ Source33: %{setuptools}-%{setuptools_version}.tar.gz
 ## required for installation
 Source34: setuptools_scm-6.3.2.tar.gz
 Source35: packaging-21.2-py3-none-any.whl
-Source36: pyparsing-3.0.1.tar.gz
-Source37: tomli-1.0.1.tar.gz
+Source36: tomli-1.0.1.tar.gz
 ### END
+# openstack
+Source37: requirements-openstack.txt
+Source38: PyYAML-5.1.tar.gz
+Source39: charset_normalizer-2.0.4-py3-none-any.whl
+Source40: debtcollector-2.2.0-py3-none-any.whl
+Source41: idna-3.2-py3-none-any.whl
+Source42: iso8601-0.1.16-py2.py3-none-any.whl
+Source43: keystoneauth1-4.3.1-py3-none-any.whl
+Source44: msgpack-1.0.2.tar.gz
+Source45: netaddr-0.8.0-py2.py3-none-any.whl
+Source46: netifaces-0.11.0.tar.gz
+Source47: oslo.config-8.7.1-py3-none-any.whl
+Source48: oslo.i18n-5.0.1-py3-none-any.whl
+Source49: oslo.serialization-4.2.0-py3-none-any.whl
+Source50: oslo.utils-4.10.0-py3-none-any.whl
+Source51: os_service_types-1.7.0-py2.py3-none-any.whl
+Source52: pbr-5.6.0-py2.py3-none-any.whl
+Source53: packaging-21.0-py3-none-any.whl
+Source54: prettytable-2.2.0-py3-none-any.whl
+Source55: python_keystoneclient-4.2.0-py3-none-any.whl
+Source56: python_novaclient-17.5.0-py3-none-any.whl
+Source57: requests-2.26.0-py2.py3-none-any.whl
+Source58: rfc3986-1.5.0-py2.py3-none-any.whl
+Source59: stevedore-3.4.0-py3-none-any.whl
+Source60: wcwidth-0.2.5-py2.py3-none-any.whl
+Source61: wheel-0.37.0-py2.py3-none-any.whl
+Source62: wrapt-1.12.1.tar.gz
+Source63: importlib_metadata-4.8.3.tar.gz
+Source64: pytz-2022.1.tar.gz
+Source65: zipp-3.6.0.tar.gz
+Source66: typing_extensions-3.10.0.2.tar.gz
+Source67: importlib_resources-5.4.0.tar.gz
 
 Patch0: fence_impilan-fence_ilo_ssh-add-ilo5-support.patch
 Patch1: fence_mpath-watchdog-support.patch
@@ -249,14 +280,19 @@ Patch105: bz1977588-4-fence_kubevirt-power-timeout-40s.patch
 Patch106: bz1963163-fence_zvmip-add-ssl-tls-support.patch
 Patch107: bz1977588-5-fence_kubevirt-get-namespace-from-context.patch
 Patch108: bz2048857-fence_aws-botocore-bundled.patch
+Patch109: bz1886074-1-fencing-source_env.patch
+Patch110: bz1886074-2-fence_openstack.patch
+Patch111: bz1886074-3-fence_openstack-bundled.patch
+Patch112: bz2072421-all-agents-unify-ssl-parameters.patch
+Patch113: bz2078244-fence_gce-update.patch
 
 %if 0%{?fedora} || 0%{?rhel} > 7
 %global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hds_cb hpblade ibmblade ibm_powervs ibm_vpc ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump kubevirt lpar mpath redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
 %ifarch x86_64
-%global testagents virsh heuristics_ping aliyun aws azure_arm gce
+%global testagents virsh heuristics_ping aliyun aws azure_arm gce openstack
 %endif
 %ifarch ppc64le
-%global testagents virsh heuristics_ping
+%global testagents virsh heuristics_ping openstack
 %endif
 %ifarch s390x
 %global testagents virsh zvm heuristics_ping
@@ -435,6 +471,11 @@ BuildRequires: python3-google-api-client python3-pip python3-wheel python3-jinja
 %patch106 -p1
 %patch107 -p1
 %patch108 -p1
+%patch109 -p1
+%patch110 -p1
+%patch111 -p1 -F1
+%patch112 -p1
+%patch113 -p1
 
 # prevent compilation of something that won't get used anyway
 sed -i.orig 's|FENCE_ZVM=1|FENCE_ZVM=0|' configure.ac
@@ -538,6 +579,17 @@ popd
 # kubevirt
 %{__python3} -m pip install --target %{buildroot}/usr/lib/fence-agents/%{bundled_lib_dir}/kubevirt --no-index --find-links %{_sourcedir} openshift
 rm -rf %{buildroot}/usr/lib/fence-agents/%{bundled_lib_dir}/kubevirt/rsa*
+
+# openstack
+%ifarch x86_64 ppc64le
+%{__python3} -m pip install --user --upgrade --no-index --find-links %{_sourcedir} setuptools
+
+LIBS="%{_sourcedir}/requirements-openstack.txt"
+
+for x in $LIBS; do
+	%{__python3} -m pip install --target %{buildroot}/%{_usr}/lib/%{name}/%{bundled_lib_dir}/$(echo $x | sed -E "s/.*requirements-(.*).txt/\1/") --no-index --find-links %{_sourcedir} -r $x
+done
+%endif
 
 ## tree fix up
 # fix libfence permissions
@@ -1217,6 +1269,53 @@ Device Mapper Multipath.
 %{_datadir}/cluster/fence_mpath_check*
 %{_mandir}/man8/fence_mpath.8*
 
+%ifarch x86_64 ppc64le
+%package openstack
+License: GPLv2+ and LGPLv2+ and ASL 2.0 and MIT and Python-2.0
+Summary: Fence agent for OpenStack's Nova service
+%if 0%{?fedora} || 0%{?centos} > 7 || 0%{?rhel} > 7 || 0%{?suse_version}
+Requires: python3-requests
+%else
+Requires: python-requests
+%endif
+Requires: fence-agents-common = %{version}-%{release}
+Provides: bundled(python-PyYAML) = 5.1
+Provides: bundled(python-charset-normalizer) = 2.0.4
+Provides: bundled(python-debtcollector) = 2.2.0
+Provides: bundled(python-idna) = 3.2
+Provides: bundled(python-iso8601) = 0.1.16
+Provides: bundled(python-keystoneauth1) = 4.3.1
+Provides: bundled(python-msgpack) = 1.0.2
+Provides: bundled(python-netaddr) = 0.8.0
+Provides: bundled(python-netifaces) = 0.11.0
+Provides: bundled(python-oslo-config) = 8.7.1
+Provides: bundled(python-oslo-i18n) = 5.0.1
+Provides: bundled(python-oslo-serialization) = 4.2.0
+Provides: bundled(python-oslo-utils) = 4.10.0
+Provides: bundled(python-os-service-types) = 1.7.0
+Provides: bundled(python-packaging) = 21.0
+Provides: bundled(python-pbr) = 5.6.0
+Provides: bundled(python-prettytable) = 2.2.0
+Provides: bundled(python-keystoneclient) = 4.2.0
+Provides: bundled(python-novaclient) = 17.5.0
+Provides: bundled(python-requests) = 2.26.0
+Provides: bundled(python-rfc3986) = 1.5.0
+Provides: bundled(python-stevedore) = 3.4.0
+Provides: bundled(python-wcwidth) = 0.2.5
+Provides: bundled(python-wrapt) = 1.12.1
+Provides: bundled(python-importlib-metadata) = 4.8.3
+Provides: bundled(python-pytz) = 2022.1
+Provides: bundled(python-zipp) = 3.6.0
+Provides: bundled(python-typing-extensions) = 3.10.0.2
+Provides: bundled(python-importlib-resources) = 5.4.0
+%description openstack
+Fence agent for OpenStack's Nova service.
+%files openstack
+%{_sbindir}/fence_openstack
+%{_mandir}/man8/fence_openstack.8*
+%{_usr}/lib/%{name}/%{bundled_lib_dir}/openstack
+%endif
+
 %package redfish
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
@@ -1401,9 +1500,20 @@ Fence agent for IBM z/VM over IP.
 %endif
 
 %changelog
-* Fri Mar  4 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-89
+* Thu Apr 28 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-93
+- all agents: unify ssl parameters to avoid having to use --ssl when
+  using --ssl-secure/--ssl-insecure for some agents
+  Resolves: rhbz#2072421
+- fence_gce: update fence agent
+  Resolves: rhbz#2078244
+
+* Wed Apr 27 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-92
 - fence_ibm_vpc: new fence agent
   Resolves: rhbz#1728203
+
+* Mon Apr 25 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-91
+- fence_openstack: new fence agent
+  Resolves: rhbz#1886074
 
 * Fri Feb 11 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-88
 - fence_aws: upgrade botocore to fix IMDSv2 support
