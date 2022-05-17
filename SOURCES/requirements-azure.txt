@@ -1,0 +1,3 @@
+azure-mgmt-compute
+azure-mgmt-network
+msrestazure
