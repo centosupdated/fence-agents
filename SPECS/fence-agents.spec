@@ -87,7 +87,7 @@
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.2.1
-Release: 94%{?alphatag:.%{alphatag}}%{?dist}
+Release: 95%{?alphatag:.%{alphatag}}%{?dist}
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
@@ -286,6 +286,8 @@ Patch111: bz1886074-3-fence_openstack-bundled.patch
 Patch112: bz2072421-all-agents-unify-ssl-parameters.patch
 Patch113: bz2078244-fence_gce-update.patch
 Patch114: bz2080994-fence_ibm_vpc-fix-parameters.patch
+Patch115: bz2080729-1-fence_apc-fence_ilo_moonshot-import-logging.patch
+Patch116: bz2080729-2-fence_lpar-fix-import-fail_usage.patch
 
 %if 0%{?fedora} || 0%{?rhel} > 7
 %global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hds_cb hpblade ibmblade ibm_powervs ibm_vpc ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump kubevirt lpar mpath redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
@@ -478,6 +480,8 @@ BuildRequires: python3-google-api-client python3-pip python3-wheel python3-jinja
 %patch112 -p1
 %patch113 -p1
 %patch114 -p1
+%patch115 -p1
+%patch116 -p1
 
 # prevent compilation of something that won't get used anyway
 sed -i.orig 's|FENCE_ZVM=1|FENCE_ZVM=0|' configure.ac
@@ -1502,6 +1506,10 @@ Fence agent for IBM z/VM over IP.
 %endif
 
 %changelog
+* Tue May 17 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-95
+- fence_apc/fence_ilo_moonshot/fence_lpar: add missing "import logging"
+  Resolves: rhbz#2080729
+
 * Thu May  5 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-94
 - fence_ibm_vpc: remove unused instance parameter and make limit
   optional
