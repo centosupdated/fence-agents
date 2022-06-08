@@ -87,7 +87,7 @@
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.2.1
-Release: 97%{?alphatag:.%{alphatag}}%{?dist}
+Release: 98%{?alphatag:.%{alphatag}}%{?dist}
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
@@ -1281,7 +1281,7 @@ Device Mapper Multipath.
 
 %ifarch x86_64 ppc64le
 %package openstack
-License: GPLv2+ and LGPLv2+ and ASL 2.0 and MIT and Python-2.0
+License: GPLv2+ and LGPLv2+ and ASL 2.0 and MIT and Python
 Summary: Fence agent for OpenStack's Nova service
 %if 0%{?fedora} || 0%{?centos} > 7 || 0%{?rhel} > 7 || 0%{?suse_version}
 Requires: python3-requests
@@ -1510,7 +1510,7 @@ Fence agent for IBM z/VM over IP.
 %endif
 
 %changelog
-* Wed Jun  1 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-97
+* Tue Jun  7 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-98
 - fence_ibm_vpc: add proxy support
   Resolves: rhbz#2091826
 
