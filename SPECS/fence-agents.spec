@@ -87,7 +87,7 @@
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.2.1
-Release: 89%{?alphatag:.%{alphatag}}%{?dist}
+Release: 89%{?alphatag:.%{alphatag}}%{?dist}.2
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
@@ -249,6 +249,9 @@ Patch105: bz1977588-4-fence_kubevirt-power-timeout-40s.patch
 Patch106: bz1963163-fence_zvmip-add-ssl-tls-support.patch
 Patch107: bz1977588-5-fence_kubevirt-get-namespace-from-context.patch
 Patch108: bz2048857-fence_aws-botocore-bundled.patch
+Patch109: bz2083254-fence_ibm_vpc-fix-parameters.patch
+Patch110: bz2086838-1-fence_apc-fence_ilo_moonshot-import-logging.patch
+Patch111: bz2086838-2-fence_lpar-fix-import-fail_usage.patch
 
 %if 0%{?fedora} || 0%{?rhel} > 7
 %global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hds_cb hpblade ibmblade ibm_powervs ibm_vpc ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump kubevirt lpar mpath redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
@@ -435,6 +438,9 @@ BuildRequires: python3-google-api-client python3-pip python3-wheel python3-jinja
 %patch106 -p1
 %patch107 -p1
 %patch108 -p1
+%patch109 -p1
+%patch110 -p1
+%patch111 -p1
 
 # prevent compilation of something that won't get used anyway
 sed -i.orig 's|FENCE_ZVM=1|FENCE_ZVM=0|' configure.ac
@@ -1401,6 +1407,15 @@ Fence agent for IBM z/VM over IP.
 %endif
 
 %changelog
+* Tue May 17 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-89.2
+- fence_apc/fence_ilo_moonshot/fence_lpar: add missing "import logging"
+  Resolves: rhbz#2086838
+
+* Tue May 10 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-89.1
+- fence_ibm_vpc: remove unused instance parameter and make limit
+  optional
+  Resolves: rhbz#2083254
+
 * Fri Mar  4 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-89
 - fence_ibm_vpc: new fence agent
   Resolves: rhbz#1728203
