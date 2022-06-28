@@ -59,7 +59,7 @@
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.10.0
-Release: 20%{?alphatag:.%{alphatag}}%{?dist}
+Release: 20%{?alphatag:.%{alphatag}}%{?dist}.2
 License: GPLv2+ and LGPLv2+
 URL: https://github.com/ClusterLabs/fence-agents
 Source0: https://fedorahosted.org/releases/f/e/fence-agents/%{name}-%{version}.tar.gz
@@ -232,6 +232,8 @@ Patch15: bz2041933-bz2041935-1-fence_openstack-clouds-openrc.patch
 Patch16: bz2041933-bz2041935-2-fence_openstack-clouds-openrc.patch
 Patch17: bz2042496-fence_ibm_vpc-fence_ibm_powervs.patch
 Patch18: bz2022334-fence_zvmip-add-disable-ssl.patch
+Patch19: bz2086839-1-fence_apc-fence_ilo_moonshot-import-logging.patch
+Patch20: bz2086839-2-fence_lpar-fix-import-fail_usage.patch
 
 %global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hpblade ibmblade ibm_powervs ibm_vpc ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump kubevirt lpar mpath redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
 %ifarch x86_64
@@ -361,6 +363,8 @@ BuildRequires: %{systemd_units}
 %patch16 -p1
 %patch17 -p1
 %patch18 -p1
+%patch19 -p1
+%patch20 -p1
 
 # prevent compilation of something that won't get used anyway
 sed -i.orig 's|FENCE_ZVM=1|FENCE_ZVM=0|' configure.ac
@@ -1452,6 +1456,10 @@ are located on corosync cluster nodes.
 %endif
 
 %changelog
+* Tue May 17 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-20.2
+- fence_apc/fence_ilo_moonshot/fence_lpar: add missing "import logging"
+  Resolves: rhbz#2086839
+
 * Wed Mar  9 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-20
 - fence_ibm_vpc: new fence agent
   Resolves: rhbz#2060562
