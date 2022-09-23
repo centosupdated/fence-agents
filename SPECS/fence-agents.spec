@@ -87,7 +87,7 @@
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.2.1
-Release: 103%{?alphatag:.%{alphatag}}%{?dist}
+Release: 106%{?alphatag:.%{alphatag}}%{?dist}
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
@@ -259,6 +259,8 @@ Patch116: bz2072421-2-fence_zvmip-connect-error.patch
 Patch117: bz2091826-fence_ibm_vpc-add-proxy-support.patch
 Patch118: bz2092921-fence_ibm_powervs-proxy-private-api-servers.patch
 Patch119: bz1886074-4-fencing-source_env-dont-process-empty-lines.patch
+Patch120: bz1787178-fence_vmware_soap-set-timeout-cleanup-tmp-dirs.patch
+Patch121: bz2102024-fence_ibm_vpc-add-token-cache-support.patch
 
 %if 0%{?fedora} || 0%{?rhel} > 7
 %global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hds_cb hpblade ibmblade ibm_powervs ibm_vpc ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump kubevirt lpar mpath redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
@@ -456,6 +458,8 @@ BuildRequires: python3-google-api-client python3-pip python3-wheel python3-jinja
 %patch117 -p1
 %patch118 -p1
 %patch119 -p1
+%patch120 -p1
+%patch121 -p1 -F2
 
 # prevent compilation of something that won't get used anyway
 sed -i.orig 's|FENCE_ZVM=1|FENCE_ZVM=0|' configure.ac
@@ -488,7 +492,13 @@ cp %{aliyunsdkvpc_dir}/README.rst %{aliyunsdkvpc}_README.rst
 
 %build
 ./autogen.sh
-%{configure} PYTHON="%{__python3}" --with-agents='%{supportedagents} %{testagents}'
+%{configure} PYTHON="%{__python3}" \
+%if %{defined _tmpfilesdir}
+	SYSTEMD_TMPFILES_DIR=%{_tmpfilesdir} \
+	--with-fencetmpdir=/run/fence-agents \
+%endif
+	--with-agents='%{supportedagents} %{testagents}'
+
 CFLAGS="$(echo '%{optflags}')" make %{_smp_mflags}
 
 %ifarch x86_64
@@ -599,6 +609,14 @@ This package contains support files including the Python fencing library.
 %exclude %{_datadir}/cluster/fence_scsi_check*
 %exclude %{_sbindir}/*
 %exclude %{_mandir}/man8/*
+%if %{defined _tmpfilesdir}
+%{_tmpfilesdir}/%{name}.conf
+%endif
+%if %{defined _tmpfilesdir}
+%dir %attr (1755, root, root)	/run/%{name}
+%else
+%dir %attr (1755, root, root)	%{_var}/run/%{name}
+%endif
 
 %package all
 License: GPLv2+ and LGPLv2+ and ASL 2.0
@@ -1439,6 +1457,12 @@ Fence agent for IBM z/VM over IP.
 %endif
 
 %changelog
+* Mon Sep  5 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-106
+- fence_vmware_soap: set timeout, which should help cleanup tmp dirs
+  Resolves: rhbz#1787178
+- fence_ibm_vpc: add token cache support
+  Resolves: rhbz#2102024
+
 * Tue Aug 16 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-103
 - fence_openstack: new fence agent
   Resolves: rhbz#1886074
