@@ -87,7 +87,7 @@
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.2.1
-Release: 89%{?alphatag:.%{alphatag}}%{?dist}.3
+Release: 103%{?alphatag:.%{alphatag}}%{?dist}
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
@@ -136,8 +136,7 @@ Source33: %{setuptools}-%{setuptools_version}.tar.gz
 ## required for installation
 Source34: setuptools_scm-6.3.2.tar.gz
 Source35: packaging-21.2-py3-none-any.whl
-Source36: pyparsing-3.0.1.tar.gz
-Source37: tomli-1.0.1.tar.gz
+Source36: tomli-1.0.1.tar.gz
 ### END
 
 Patch0: fence_impilan-fence_ilo_ssh-add-ilo5-support.patch
@@ -249,19 +248,25 @@ Patch105: bz1977588-4-fence_kubevirt-power-timeout-40s.patch
 Patch106: bz1963163-fence_zvmip-add-ssl-tls-support.patch
 Patch107: bz1977588-5-fence_kubevirt-get-namespace-from-context.patch
 Patch108: bz2048857-fence_aws-botocore-bundled.patch
-Patch109: bz2083254-fence_ibm_vpc-fix-parameters.patch
-Patch110: bz2086838-1-fence_apc-fence_ilo_moonshot-import-logging.patch
-Patch111: bz2086838-2-fence_lpar-fix-import-fail_usage.patch
-Patch112: bz2092460-fence_ibm_vpc-add-proxy-support.patch
-Patch113: bz2100152-fence_ibm_powervs-proxy-private-api-servers.patch
+Patch109: bz1886074-1-fencing-source_env.patch
+Patch110: bz1886074-2-fence_openstack.patch
+Patch111: bz2072421-1-all-agents-unify-ssl-parameters.patch
+Patch112: bz2078244-fence_gce-update.patch
+Patch113: bz2080994-fence_ibm_vpc-fix-parameters.patch
+Patch114: bz2080729-1-fence_apc-fence_ilo_moonshot-import-logging.patch
+Patch115: bz2080729-2-fence_lpar-fix-import-fail_usage.patch
+Patch116: bz2072421-2-fence_zvmip-connect-error.patch
+Patch117: bz2091826-fence_ibm_vpc-add-proxy-support.patch
+Patch118: bz2092921-fence_ibm_powervs-proxy-private-api-servers.patch
+Patch119: bz1886074-4-fencing-source_env-dont-process-empty-lines.patch
 
 %if 0%{?fedora} || 0%{?rhel} > 7
 %global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hds_cb hpblade ibmblade ibm_powervs ibm_vpc ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump kubevirt lpar mpath redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
 %ifarch x86_64
-%global testagents virsh heuristics_ping aliyun aws azure_arm gce
+%global testagents virsh heuristics_ping aliyun aws azure_arm gce openstack
 %endif
 %ifarch ppc64le
-%global testagents virsh heuristics_ping
+%global testagents virsh heuristics_ping openstack
 %endif
 %ifarch s390x
 %global testagents virsh zvm heuristics_ping
@@ -445,6 +450,12 @@ BuildRequires: python3-google-api-client python3-pip python3-wheel python3-jinja
 %patch111 -p1
 %patch112 -p1
 %patch113 -p1
+%patch114 -p1
+%patch115 -p1
+%patch116 -p1
+%patch117 -p1
+%patch118 -p1
+%patch119 -p1
 
 # prevent compilation of something that won't get used anyway
 sed -i.orig 's|FENCE_ZVM=1|FENCE_ZVM=0|' configure.ac
@@ -1227,6 +1238,23 @@ Device Mapper Multipath.
 %{_datadir}/cluster/fence_mpath_check*
 %{_mandir}/man8/fence_mpath.8*
 
+%ifarch x86_64 ppc64le
+%package openstack
+License: GPLv2+ and LGPLv2+ and ASL 2.0 and MIT and Python
+Summary: Fence agent for OpenStack's Nova service
+%if 0%{?fedora} || 0%{?centos} > 7 || 0%{?rhel} > 7 || 0%{?suse_version}
+Requires: python3-requests
+%else
+Requires: python-requests
+%endif
+Requires: fence-agents-common = %{version}-%{release}
+%description openstack
+Fence agent for OpenStack's Nova service.
+%files openstack
+%{_sbindir}/fence_openstack
+%{_mandir}/man8/fence_openstack.8*
+%endif
+
 %package redfish
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
@@ -1411,23 +1439,38 @@ Fence agent for IBM z/VM over IP.
 %endif
 
 %changelog
-* Thu Jun 23 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-89.3
-- fence_ibm_vpc: add proxy support
-  Resolves: rhbz#2092460
+* Tue Aug 16 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-103
+- fence_openstack: new fence agent
+  Resolves: rhbz#1886074
+
+* Wed Jun 22 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-99
 - fence_ibm_powervs: add support for proxy, private API servers and
   get token via API key
-  Resolves: rhbz#2100152
+  Resolves: rhbz#2092921
 
-* Tue May 17 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-89.2
+* Tue Jun  7 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-98
+- fence_ibm_vpc: add proxy support
+  Resolves: rhbz#2091826
+
+* Tue May 31 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-96
+- all agents: unify ssl parameters to avoid having to use --ssl when
+  using --ssl-secure/--ssl-insecure for some agents
+  Resolves: rhbz#2072421
+
+* Tue May 17 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-95
 - fence_apc/fence_ilo_moonshot/fence_lpar: add missing "import logging"
-  Resolves: rhbz#2086838
+  Resolves: rhbz#2080729
 
-* Tue May 10 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-89.1
+* Thu May  5 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-94
 - fence_ibm_vpc: remove unused instance parameter and make limit
   optional
-  Resolves: rhbz#2083254
+  Resolves: rhbz#2080994
 
-* Fri Mar  4 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-89
+* Thu Apr 28 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-93
+- fence_gce: update fence agent
+  Resolves: rhbz#2078244
+
+* Wed Apr 27 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-92
 - fence_ibm_vpc: new fence agent
   Resolves: rhbz#1728203
 
