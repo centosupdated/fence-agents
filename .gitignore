@@ -8,6 +8,7 @@ SOURCES/aliyun_python_sdk_ecs-4.24.7-py2.py3-none-any.whl
 SOURCES/aliyuncli-2.1.10-py2.py3-none-any.whl
 SOURCES/awscli-2.2.15.tar.gz
 SOURCES/awscrt-0.11.13-cp39-cp39-manylinux2014_x86_64.whl
+SOURCES/azure-identity-1.10.0.zip
 SOURCES/azure_common-1.1.27-py2.py3-none-any.whl
 SOURCES/azure_core-1.15.0-py2.py3-none-any.whl
 SOURCES/azure_mgmt_compute-21.0.0-py2.py3-none-any.whl
@@ -42,6 +43,8 @@ SOURCES/idna-3.3.tar.gz
 SOURCES/isodate-0.6.0-py2.py3-none-any.whl
 SOURCES/jmespath-0.7.1-py2.py3-none-any.whl
 SOURCES/kubernetes-12.0.1.tar.gz
+SOURCES/msal-1.18.0.tar.gz
+SOURCES/msal-extensions-1.0.0.tar.gz
 SOURCES/msrest-0.6.21-py2.py3-none-any.whl
 SOURCES/msrestazure-0.6.4-py2.py3-none-any.whl
 SOURCES/oauthlib-3.1.1-py2.py3-none-any.whl
@@ -51,6 +54,7 @@ SOURCES/packaging-20.9-py2.py3-none-any.whl
 SOURCES/packaging-21.2-py3-none-any.whl
 SOURCES/pexpect-4.8.0-py2.py3-none-any.whl
 SOURCES/poetry-core-1.0.7.tar.gz
+SOURCES/portalocker-2.5.1.tar.gz
 SOURCES/prompt_toolkit-2.0.10-py3-none-any.whl
 SOURCES/protobuf-3.17.3-cp39-cp39-manylinux_2_5_x86_64.manylinux1_x86_64.whl
 SOURCES/ptyprocess-0.7.0-py2.py3-none-any.whl
