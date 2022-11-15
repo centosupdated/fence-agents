@@ -1,3 +1,0 @@
-python-novaclient
-python-keystoneclient
-PyYAML==5.1

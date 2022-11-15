@@ -28,7 +28,7 @@
 %global dateutil		dateutil
 %global dateutil_version	2.8.2
 %global pyyaml			PyYAML
-%global pyyaml_version		6.0
+%global pyyaml_version		5.1
 %global six			six
 %global six_version		1.16.0
 %global urllib3			urllib3
@@ -59,7 +59,7 @@
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.10.0
-Release: 20%{?alphatag:.%{alphatag}}%{?dist}.2
+Release: 30%{?alphatag:.%{alphatag}}%{?dist}
 License: GPLv2+ and LGPLv2+
 URL: https://github.com/ClusterLabs/fence-agents
 Source0: https://fedorahosted.org/releases/f/e/fence-agents/%{name}-%{version}.tar.gz
@@ -68,8 +68,7 @@ Source100: requirements-aliyun.txt
 Source101: requirements-aws.txt
 Source102: requirements-azure.txt
 Source103: requirements-google.txt
-Source104: requirements-openstack.txt
-Source105: requirements-common.txt
+Source104: requirements-common.txt
 ### HA support libs/utils ###
 # awscli 2+ is only available from github (and needs to be renamed from aws-cli... to awscli)
 Source900: awscli-2.2.15.tar.gz
@@ -145,81 +144,56 @@ Source1059: pytz-2021.1-py2.py3-none-any.whl
 Source1060: rsa-4.7.2-py3-none-any.whl
 Source1061: setuptools-57.0.0-py3-none-any.whl
 Source1062: uritemplate-3.0.1-py2.py3-none-any.whl
-# openstack
-Source1063: PyYAML-5.1.tar.gz
-Source1064: charset_normalizer-2.0.4-py3-none-any.whl
-Source1065: debtcollector-2.2.0-py3-none-any.whl
-Source1066: idna-3.2-py3-none-any.whl
-Source1067: iso8601-0.1.16-py2.py3-none-any.whl
-Source1068: keystoneauth1-4.3.1-py3-none-any.whl
-Source1069: msgpack-1.0.2.tar.gz
-Source1070: netaddr-0.8.0-py2.py3-none-any.whl
-Source1071: netifaces-0.11.0.tar.gz
-Source1072: oslo.config-8.7.1-py3-none-any.whl
-Source1073: oslo.i18n-5.0.1-py3-none-any.whl
-Source1074: oslo.serialization-4.2.0-py3-none-any.whl
-Source1075: oslo.utils-4.10.0-py3-none-any.whl
-Source1076: os_service_types-1.7.0-py2.py3-none-any.whl
-Source1077: pbr-5.6.0-py2.py3-none-any.whl
-Source1078: packaging-21.0-py3-none-any.whl
-Source1079: prettytable-2.2.0-py3-none-any.whl
-Source1080: python_keystoneclient-4.2.0-py3-none-any.whl
-Source1081: python_novaclient-17.5.0-py3-none-any.whl
-Source1082: requests-2.26.0-py2.py3-none-any.whl
-Source1083: rfc3986-1.5.0-py2.py3-none-any.whl
-Source1084: stevedore-3.4.0-py3-none-any.whl
-Source1085: wcwidth-0.2.5-py2.py3-none-any.whl
-Source1086: wheel-0.37.0-py2.py3-none-any.whl
-Source1087: wrapt-1.12.1.tar.gz
 # common (pexpect / suds)
-Source1088: pexpect-4.8.0-py2.py3-none-any.whl
-Source1089: ptyprocess-0.7.0-py2.py3-none-any.whl
-Source1090: suds_community-0.8.5-py3-none-any.whl
+Source1063: pexpect-4.8.0-py2.py3-none-any.whl
+Source1064: ptyprocess-0.7.0-py2.py3-none-any.whl
+Source1065: suds_community-0.8.5-py3-none-any.whl
 ### END ###
 # kubevirt
 ## pip download --no-binary :all: openshift "ruamel.yaml.clib>=0.1.2"
 ### BEGIN
-Source1091: %{openshift}-%{openshift_version}.tar.gz
-Source1092: %{ruamelyamlclib}-%{ruamelyamlclib_version}.tar.gz
-Source1093: %{kubernetes}-%{kubernetes_version}.tar.gz
-Source1094: %{certifi}-%{certifi_version}.tar.gz
-Source1095: %{googleauth}-%{googleauth_version}.tar.gz
-Source1096: %{cachetools}-%{cachetools_version}.tar.gz
-Source1097: %{pyasn1modules}-%{pyasn1modules_version}.tar.gz
-Source1098: %{pyasn1}-%{pyasn1_version}.tar.gz
-Source1099: python-%{dateutil}-%{dateutil_version}.tar.gz
-Source1100: %{pyyaml}-%{pyyaml_version}.tar.gz
+Source1066: %{openshift}-%{openshift_version}.tar.gz
+Source1067: %{ruamelyamlclib}-%{ruamelyamlclib_version}.tar.gz
+Source1068: %{kubernetes}-%{kubernetes_version}.tar.gz
+Source1069: %{certifi}-%{certifi_version}.tar.gz
+Source1070: %{googleauth}-%{googleauth_version}.tar.gz
+Source1071: %{cachetools}-%{cachetools_version}.tar.gz
+Source1072: %{pyasn1modules}-%{pyasn1modules_version}.tar.gz
+Source1073: %{pyasn1}-%{pyasn1_version}.tar.gz
+Source1074: python-%{dateutil}-%{dateutil_version}.tar.gz
+Source1075: %{pyyaml}-%{pyyaml_version}.tar.gz
 ## rsa is dependency for "pip install",
 ## but gets removed to use cryptography lib instead
-Source1101: rsa-4.7.2.tar.gz
-Source1102: %{six}-%{six_version}.tar.gz
-Source1103: %{urllib3}-%{urllib3_version}.tar.gz
-Source1104: %{websocketclient}-%{websocketclient_version}.tar.gz
-Source1105: %{jinja2}-%{jinja2_version}.tar.gz
-Source1106: %{markupsafe}-%{markupsafe_version}.tar.gz
-Source1107: python-%{stringutils}-%{stringutils_version}.tar.gz
-Source1108: %{requests}-%{requests_version}.tar.gz
-Source1109: %{chrstnormalizer}-%{chrstnormalizer_version}.tar.gz
-Source1110: %{idna}-%{idna_version}.tar.gz
-Source1111: %{reqstsoauthlib}-%{reqstsoauthlib_version}.tar.gz
-Source1112: %{oauthlib}-%{oauthlib_version}.tar.gz
-Source1113: %{ruamelyaml}-%{ruamelyaml_version}.tar.gz
-Source1114: %{setuptools}-%{setuptools_version}.tar.gz
+Source1076: rsa-4.7.2.tar.gz
+Source1077: %{six}-%{six_version}.tar.gz
+Source1078: %{urllib3}-%{urllib3_version}.tar.gz
+Source1079: %{websocketclient}-%{websocketclient_version}.tar.gz
+Source1080: %{jinja2}-%{jinja2_version}.tar.gz
+Source1081: %{markupsafe}-%{markupsafe_version}.tar.gz
+Source1082: python-%{stringutils}-%{stringutils_version}.tar.gz
+Source1083: %{requests}-%{requests_version}.tar.gz
+Source1084: %{chrstnormalizer}-%{chrstnormalizer_version}.tar.gz
+Source1085: %{idna}-%{idna_version}.tar.gz
+Source1086: %{reqstsoauthlib}-%{reqstsoauthlib_version}.tar.gz
+Source1087: %{oauthlib}-%{oauthlib_version}.tar.gz
+Source1088: %{ruamelyaml}-%{ruamelyaml_version}.tar.gz
+Source1089: %{setuptools}-%{setuptools_version}.tar.gz
 ## required for installation
-Source1115: setuptools_scm-6.3.2.tar.gz
-Source1116: packaging-21.2-py3-none-any.whl
-Source1117: poetry-core-1.0.7.tar.gz
-Source1118: pyparsing-3.0.1.tar.gz
-Source1119: tomli-1.0.1.tar.gz
+Source1090: setuptools_scm-6.3.2.tar.gz
+Source1091: packaging-21.2-py3-none-any.whl
+Source1092: poetry-core-1.0.7.tar.gz
+Source1093: pyparsing-3.0.1.tar.gz
+Source1094: tomli-1.0.1.tar.gz
+Source1095: wheel-0.37.0-py2.py3-none-any.whl
 ### END
 
 Patch0: ha-cloud-support-aliyun.patch
 Patch1: ha-cloud-support-aws.patch
 Patch2: ha-cloud-support-azure.patch
 Patch3: ha-cloud-support-google.patch
-Patch4: ha-openstack-support.patch
-Patch5: bundled-pexpect.patch
-Patch6: bundled-suds.patch
+Patch4: bundled-pexpect.patch
+Patch5: bundled-suds.patch
+Patch6: bz2010652-fence_azure_arm-fix-sovereign-cloud-msi-support.patch
 Patch7: bz2010709-1-fence_amt_ws-fix-or-causing-dead-code.patch
 Patch8: bz2010709-2-fence_amt_ws-boot-option.patch
 Patch9: bz2000954-1-configure-fix-virt.patch
@@ -232,8 +206,15 @@ Patch15: bz2041933-bz2041935-1-fence_openstack-clouds-openrc.patch
 Patch16: bz2041933-bz2041935-2-fence_openstack-clouds-openrc.patch
 Patch17: bz2042496-fence_ibm_vpc-fence_ibm_powervs.patch
 Patch18: bz2022334-fence_zvmip-add-disable-ssl.patch
-Patch19: bz2086839-1-fence_apc-fence_ilo_moonshot-import-logging.patch
-Patch20: bz2086839-2-fence_lpar-fix-import-fail_usage.patch
+Patch19: bz2065114-fence_lpar-refactor.patch
+Patch20: bz2072420-1-all-agents-unify-ssl-parameters.patch
+Patch21: bz2079889-fence_gce-update.patch
+Patch22: bz2081235-fence_ibm_vpc-fix-parameters.patch
+Patch23: bz2086559-fence_apc-fence_ilo_moonshot-import-logging.patch
+Patch24: bz2072420-2-fence_zvmip-connect-error.patch
+Patch25: bz2092385-fence_ibm_vpc-add-proxy-support.patch
+Patch26: bz2093216-fence_ibm_powervs-proxy-private-api-servers.patch
+Patch27: bz2041933-bz2041935-3-fencing-source_env-dont-process-empty-lines.patch
 
 %global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hpblade ibmblade ibm_powervs ibm_vpc ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump kubevirt lpar mpath redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
 %ifarch x86_64
@@ -365,6 +346,13 @@ BuildRequires: %{systemd_units}
 %patch18 -p1
 %patch19 -p1
 %patch20 -p1
+%patch21 -p1
+%patch22 -p1
+%patch23 -p1
+%patch24 -p1
+%patch25 -p1
+%patch26 -p1
+%patch27 -p1
 
 # prevent compilation of something that won't get used anyway
 sed -i.orig 's|FENCE_ZVM=1|FENCE_ZVM=0|' configure.ac
@@ -379,10 +367,7 @@ sed -i.orig 's|FENCE_ZVM=1|FENCE_ZVM=0|' configure.ac
 LIBS="%{_sourcedir}/requirements-*.txt"
 echo "awscli" >> %{_sourcedir}/requirements-awscli.txt
 %endif
-%ifarch ppc64le
-LIBS="%{_sourcedir}/requirements-openstack.txt %{_sourcedir}/requirements-common.txt"
-%endif
-%ifnarch x86_64 ppc64le
+%ifnarch x86_64
 LIBS="%{_sourcedir}/requirements-common.txt"
 %endif
 for x in $LIBS; do
@@ -399,7 +384,7 @@ sed -i -e "/^import awscli.clidriver/isys.path.insert(0, '/usr/lib/%{name}/suppo
 %endif
 
 ./autogen.sh
-%{configure} --disable-libvirt-qmf-plugin PYTHONPATH="support/aliyun:support/aws:support/azure:support/google:support/openstack:support/common" --with-agents='%{supportedagents} %{testagents}'
+%{configure} --disable-libvirt-qmf-plugin PYTHONPATH="support/aliyun:support/aws:support/azure:support/google:support/common" --with-agents='%{supportedagents} %{testagents}'
 CFLAGS="$(echo '%{optflags}')" make %{_smp_mflags}
 
 %install
@@ -585,43 +570,7 @@ Support libraries for Fence Agents.
 %files -n ha-cloud-support
 %dir %{_usr}/lib/%{name}
 %{_usr}/lib/%{name}/support
-%exclude %{_usr}/lib/%{name}/support/openstack
 %exclude %{_usr}/lib/%{name}/support/common
-%endif
-
-%ifarch x86_64 ppc64le
-%package -n ha-openstack-support
-License: GPLv2+ and LGPLv2+
-Summary: Support libraries for OpenStack agents
-Provides: bundled(python-PyYAML) = 5.1
-Provides: bundled(python-charset-normalizer) = 2.0.4
-Provides: bundled(python-debtcollector) = 2.2.0
-Provides: bundled(python-idna) = 3.2
-Provides: bundled(python-iso8601) = 0.1.16
-Provides: bundled(python-keystoneauth1) = 4.3.1
-Provides: bundled(python-msgpack) = 1.0.2
-Provides: bundled(python-netaddr) = 0.8.0
-Provides: bundled(python-netifaces) = 0.11.0
-Provides: bundled(python-oslo-config) = 8.7.1
-Provides: bundled(python-oslo-i18n) = 5.0.1
-Provides: bundled(python-oslo-serialization) = 4.2.0
-Provides: bundled(python-oslo-utils) = 4.10.0
-Provides: bundled(python-os-service-types) = 1.7.0
-Provides: bundled(python-packaging) = 21.0
-Provides: bundled(python-pbr) = 5.6.0
-Provides: bundled(python-prettytable) = 2.2.0
-Provides: bundled(python-keystoneclient) = 4.2.0
-Provides: bundled(python-novaclient) = 17.5.0
-Provides: bundled(python-requests) = 2.26.0
-Provides: bundled(python-rfc3986) = 1.5.0
-Provides: bundled(python-stevedore) = 3.4.0
-Provides: bundled(python-wcwidth) = 0.2.5
-Provides: bundled(python-wrapt) = 1.12.1
-%description -n ha-openstack-support
-Support libraries for Fence Agents.
-%files -n ha-openstack-support
-%dir %{_usr}/lib/%{name}
-%{_usr}/lib/%{name}/support/openstack
 %endif
 
 %package all
@@ -826,7 +775,7 @@ Requires: python3-requests
 Requires: python-requests
 %endif
 Requires: fence-agents-common = %{version}-%{release}
-Requires: ha-openstack-support = %{version}-%{release}
+Obsoletes: ha-openstack-support <= %{version}-%{release}
 %description compute
 Fence agent for Nova compute nodes.
 %files compute
@@ -1202,7 +1151,7 @@ Requires: python3-requests
 Requires: python-requests
 %endif
 Requires: fence-agents-common = %{version}-%{release}
-Requires: ha-openstack-support = %{version}-%{release}
+Obsoletes: ha-openstack-support <= %{version}-%{release}
 %description openstack
 Fence agent for OpenStack's Nova service.
 %files openstack
@@ -1456,13 +1405,49 @@ are located on corosync cluster nodes.
 %endif
 
 %changelog
-* Tue May 17 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-20.2
-- fence_apc/fence_ilo_moonshot/fence_lpar: add missing "import logging"
-  Resolves: rhbz#2086839
+* Tue Aug 16 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-30
+- fence_openstack: add support for reading config from clouds.yaml
+  and openrc
+  Resolves: rhbz#2041933, rhbz#2041935
 
-* Wed Mar  9 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-20
+* Wed Jun 22 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-27
+- fence_ibm_powervs: add support for proxy, private API servers and
+  get token via API key
+  Resolves: rhbz#2093216
+
+* Wed Jun  1 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-26
+- fence_ibm_vpc: add proxy support
+  Resolves: rhbz#2092385
+
+* Tue May 31 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-25
+- all agents: unify ssl parameters to avoid having to use --ssl when
+  using --ssl-secure/--ssl-insecure for some agents
+  Resolves: rhbz#2072420
+
+* Tue May 17 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-24
+- fence_apc/fence_ilo_moonshot: add missing "import logging"
+  Resolves: rhbz#2086559
+
+* Thu May  5 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-23
+- fence_ibm_vpc: remove unused instance parameter and make limit
+  optional
+  Resolves: rhbz#2081235
+
+* Fri Apr 29 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-22
+- fence_gce: update fence agent
+  Resolves: rhbz#2079889
+
+* Wed Apr  6 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-21
+- fence_lpar: refactor to avoid duplicate code
+  Resolves: rhbz#2065114
+
+* Wed Mar 30 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-20
+- fence_azure_arm: fix sovereign cloud and MSI support
+  Resolves: rhbz#2010652
+
+* Mon Mar  7 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-19
 - fence_ibm_vpc: new fence agent
-  Resolves: rhbz#2060562
+  Resolves: rhbz#2061321
 
 * Fri Feb 11 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-18
 - fence_zvmip: add SSL/TLS support
@@ -1471,11 +1456,6 @@ are located on corosync cluster nodes.
 * Mon Feb  7 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-17
 - fence_ibm_powervs: new fence agent
   Resolves: rhbz#2042496
-
-* Wed Jan 19 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-16
-- fence_openstack: add support for reading config from clouds.yaml
-  and openrc
-  Resolves: rhbz#2041933, rhbz#2041935
 
 * Mon Jan 17 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-15
 - fence_kubevirt: new fence agent
