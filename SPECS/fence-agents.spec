@@ -87,7 +87,7 @@
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.2.1
-Release: 109%{?alphatag:.%{alphatag}}%{?dist}
+Release: 110%{?alphatag:.%{alphatag}}%{?dist}
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
@@ -264,6 +264,7 @@ Patch121: bz1787178-2-fence_vmware_soap-login-timeout-50s.patch
 Patch122: bz2102024-fence_ibm_vpc-add-token-cache-support.patch
 Patch123: bz2134017-fence_lpar-only-output-additional-info-on-debug.patch
 Patch124: bz2136076-fence_ibm_powervs-improve-defaults.patch
+Patch125: bz2160478-fence_scsi-fix-validate-all.patch
 
 %if 0%{?fedora} || 0%{?rhel} > 7
 %global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hds_cb hpblade ibmblade ibm_powervs ibm_vpc ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump kubevirt lpar mpath redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
@@ -466,6 +467,7 @@ BuildRequires: python3-google-api-client python3-pip python3-wheel python3-jinja
 %patch122 -p1 -F2
 %patch123 -p1
 %patch124 -p1
+%patch125 -p1
 
 # prevent compilation of something that won't get used anyway
 sed -i.orig 's|FENCE_ZVM=1|FENCE_ZVM=0|' configure.ac
@@ -1463,6 +1465,10 @@ Fence agent for IBM z/VM over IP.
 %endif
 
 %changelog
+* Fri Jan 13 2023 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-110
+- fence_scsi: skip key generation during validate-all action
+  Resolves: rhbz#2160478
+
 * Fri Nov 11 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-109
 - fence_vmware_soap: set timeout, which should help cleanup tmp dirs
   Resolves: rhbz#1787178
