@@ -87,7 +87,7 @@
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.2.1
-Release: 111%{?alphatag:.%{alphatag}}%{?dist}
+Release: 112%{?alphatag:.%{alphatag}}%{?dist}
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
@@ -260,7 +260,7 @@ Patch117: bz2091826-fence_ibm_vpc-add-proxy-support.patch
 Patch118: bz2092921-fence_ibm_powervs-proxy-private-api-servers.patch
 Patch119: bz1886074-4-fencing-source_env-dont-process-empty-lines.patch
 Patch120: bz1787178-1-fence_vmware_soap-set-timeout-cleanup-tmp-dirs.patch
-Patch121: bz1787178-2-fence_vmware_soap-login-timeout-50s.patch
+Patch121: bz1787178-2-fence_vmware_soap-login-timeout-15s.patch
 Patch122: bz2102024-fence_ibm_vpc-add-token-cache-support.patch
 Patch123: bz2134017-fence_lpar-only-output-additional-info-on-debug.patch
 Patch124: bz2136076-fence_ibm_powervs-improve-defaults.patch
@@ -1469,6 +1469,11 @@ Fence agent for IBM z/VM over IP.
 %endif
 
 %changelog
+* Thu Jan 26 2023 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-112
+- fence_vmware_soap: set login_timeout lower than default
+  pcmk_monitor_timeout (20s) to remove tmp dirs
+  Resolves: rhbz#1787178
+
 * Wed Jan 25 2023 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-111
 - fencing/fence_wti: add --plug-separator to be able to avoid
   characters that are in node name(s)
@@ -1477,10 +1482,6 @@ Fence agent for IBM z/VM over IP.
 * Fri Jan 13 2023 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-110
 - fence_scsi: skip key generation during validate-all action
   Resolves: rhbz#2160478
-
-* Fri Nov 11 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-109
-- fence_vmware_soap: set timeout, which should help cleanup tmp dirs
-  Resolves: rhbz#1787178
 
 * Thu Oct 27 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-108
 - fence_ibm_powervs: improve defaults
