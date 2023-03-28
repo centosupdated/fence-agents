@@ -8,6 +8,9 @@
 
 # bundles
 %global bundled_lib_dir    bundled
+# azure
+%global oauthlib		oauthlib
+%global oauthlib_version	3.2.2
 # kubevirt
 %global openshift		openshift
 %global openshift_version	0.12.1
@@ -49,8 +52,6 @@
 %global idna_version		3.3
 %global reqstsoauthlib		requests-oauthlib
 %global reqstsoauthlib_version	1.3.0
-%global oauthlib		oauthlib
-%global oauthlib_version	3.1.1
 %global ruamelyaml		ruamel.yaml
 %global ruamelyaml_version	0.17.16
 %global setuptools		setuptools
@@ -59,7 +60,7 @@
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.10.0
-Release: 30%{?alphatag:.%{alphatag}}%{?dist}
+Release: 43%{?alphatag:.%{alphatag}}%{?dist}
 License: GPLv2+ and LGPLv2+
 URL: https://github.com/ClusterLabs/fence-agents
 Source0: https://fedorahosted.org/releases/f/e/fence-agents/%{name}-%{version}.tar.gz
@@ -108,83 +109,86 @@ Source1024: azure_core-1.15.0-py2.py3-none-any.whl
 Source1025: azure_mgmt_compute-21.0.0-py2.py3-none-any.whl
 Source1026: azure_mgmt_core-1.2.2-py2.py3-none-any.whl
 Source1027: azure_mgmt_network-19.0.0-py2.py3-none-any.whl
-Source1028: certifi-2021.5.30-py2.py3-none-any.whl
-Source1029: chardet-4.0.0-py2.py3-none-any.whl
-Source1030: idna-2.10-py2.py3-none-any.whl
-Source1031: isodate-0.6.0-py2.py3-none-any.whl
-Source1032: msrest-0.6.21-py2.py3-none-any.whl
-Source1033: msrestazure-0.6.4-py2.py3-none-any.whl
-Source1034: oauthlib-3.1.1-py2.py3-none-any.whl
-Source1035: PyJWT-2.1.0-py3-none-any.whl
-Source1036: requests-2.25.1-py2.py3-none-any.whl
-Source1037: requests_oauthlib-1.3.0-py2.py3-none-any.whl
+Source1028: azure-identity-1.10.0.zip
+Source1029: certifi-2021.5.30-py2.py3-none-any.whl
+Source1030: chardet-4.0.0-py2.py3-none-any.whl
+Source1031: idna-2.10-py2.py3-none-any.whl
+Source1032: isodate-0.6.0-py2.py3-none-any.whl
+Source1033: msrest-0.6.21-py2.py3-none-any.whl
+Source1034: msrestazure-0.6.4-py2.py3-none-any.whl
+Source1035: %{oauthlib}-%{oauthlib_version}.tar.gz
+Source1036: PyJWT-2.1.0-py3-none-any.whl
+Source1037: requests-2.25.1-py2.py3-none-any.whl
+Source1038: requests_oauthlib-1.3.0-py2.py3-none-any.whl
+Source1139: msal-1.18.0.tar.gz
+Source1140: msal-extensions-1.0.0.tar.gz
+Source1141: portalocker-2.5.1.tar.gz
 # google
-Source1038: cachetools-4.2.2-py3-none-any.whl
-Source1039: chardet-3.0.4-py2.py3-none-any.whl
-Source1040: google_api_core-1.30.0-py2.py3-none-any.whl
-Source1041: google_api_python_client-1.12.8-py2.py3-none-any.whl
-Source1042: googleapis_common_protos-1.53.0-py2.py3-none-any.whl
-Source1043: google_auth-1.32.0-py2.py3-none-any.whl
-Source1044: google_auth_httplib2-0.1.0-py2.py3-none-any.whl
-Source1045: httplib2-0.19.1-py3-none-any.whl
-Source1046: packaging-20.9-py2.py3-none-any.whl
-Source1047: protobuf-3.17.3-cp39-cp39-manylinux_2_5_x86_64.manylinux1_x86_64.whl
-Source1048: pyasn1-0.4.8-py2.py3-none-any.whl
-Source1049: pyasn1_modules-0.2.8-py2.py3-none-any.whl
-Source1050: pyparsing-2.4.7-py2.py3-none-any.whl
-Source1051: pyroute2-0.6.4.tar.gz
-Source1052: pyroute2.core-0.6.4.tar.gz
-Source1053: pyroute2.ethtool-0.6.4.tar.gz
-Source1054: pyroute2.ipdb-0.6.4.tar.gz
-Source1055: pyroute2.ipset-0.6.4.tar.gz
-Source1056: pyroute2.ndb-0.6.4.tar.gz
-Source1057: pyroute2.nftables-0.6.4.tar.gz
-Source1058: pyroute2.nslink-0.6.4.tar.gz
-Source1059: pytz-2021.1-py2.py3-none-any.whl
-Source1060: rsa-4.7.2-py3-none-any.whl
-Source1061: setuptools-57.0.0-py3-none-any.whl
-Source1062: uritemplate-3.0.1-py2.py3-none-any.whl
+Source1042: cachetools-4.2.2-py3-none-any.whl
+Source1043: chardet-3.0.4-py2.py3-none-any.whl
+Source1044: google_api_core-1.30.0-py2.py3-none-any.whl
+Source1045: google_api_python_client-1.12.8-py2.py3-none-any.whl
+Source1046: googleapis_common_protos-1.53.0-py2.py3-none-any.whl
+Source1047: google_auth-1.32.0-py2.py3-none-any.whl
+Source1048: google_auth_httplib2-0.1.0-py2.py3-none-any.whl
+Source1049: httplib2-0.19.1-py3-none-any.whl
+Source1050: packaging-20.9-py2.py3-none-any.whl
+Source1051: protobuf-3.17.3-cp39-cp39-manylinux_2_5_x86_64.manylinux1_x86_64.whl
+Source1052: pyasn1-0.4.8-py2.py3-none-any.whl
+Source1053: pyasn1_modules-0.2.8-py2.py3-none-any.whl
+Source1054: pyparsing-2.4.7-py2.py3-none-any.whl
+Source1055: pyroute2-0.6.4.tar.gz
+Source1056: pyroute2.core-0.6.4.tar.gz
+Source1057: pyroute2.ethtool-0.6.4.tar.gz
+Source1058: pyroute2.ipdb-0.6.4.tar.gz
+Source1059: pyroute2.ipset-0.6.4.tar.gz
+Source1060: pyroute2.ndb-0.6.4.tar.gz
+Source1061: pyroute2.nftables-0.6.4.tar.gz
+Source1062: pyroute2.nslink-0.6.4.tar.gz
+Source1063: pytz-2021.1-py2.py3-none-any.whl
+Source1064: rsa-4.7.2-py3-none-any.whl
+Source1065: setuptools-57.0.0-py3-none-any.whl
+Source1066: uritemplate-3.0.1-py2.py3-none-any.whl
 # common (pexpect / suds)
-Source1063: pexpect-4.8.0-py2.py3-none-any.whl
-Source1064: ptyprocess-0.7.0-py2.py3-none-any.whl
-Source1065: suds_community-0.8.5-py3-none-any.whl
+Source1067: pexpect-4.8.0-py2.py3-none-any.whl
+Source1068: ptyprocess-0.7.0-py2.py3-none-any.whl
+Source1069: suds_community-0.8.5-py3-none-any.whl
 ### END ###
 # kubevirt
 ## pip download --no-binary :all: openshift "ruamel.yaml.clib>=0.1.2"
 ### BEGIN
-Source1066: %{openshift}-%{openshift_version}.tar.gz
-Source1067: %{ruamelyamlclib}-%{ruamelyamlclib_version}.tar.gz
-Source1068: %{kubernetes}-%{kubernetes_version}.tar.gz
-Source1069: %{certifi}-%{certifi_version}.tar.gz
-Source1070: %{googleauth}-%{googleauth_version}.tar.gz
-Source1071: %{cachetools}-%{cachetools_version}.tar.gz
-Source1072: %{pyasn1modules}-%{pyasn1modules_version}.tar.gz
-Source1073: %{pyasn1}-%{pyasn1_version}.tar.gz
-Source1074: python-%{dateutil}-%{dateutil_version}.tar.gz
-Source1075: %{pyyaml}-%{pyyaml_version}.tar.gz
+Source1070: %{openshift}-%{openshift_version}.tar.gz
+Source1071: %{ruamelyamlclib}-%{ruamelyamlclib_version}.tar.gz
+Source1072: %{kubernetes}-%{kubernetes_version}.tar.gz
+Source1073: %{certifi}-%{certifi_version}.tar.gz
+Source1074: %{googleauth}-%{googleauth_version}.tar.gz
+Source1075: %{cachetools}-%{cachetools_version}.tar.gz
+Source1076: %{pyasn1modules}-%{pyasn1modules_version}.tar.gz
+Source1077: %{pyasn1}-%{pyasn1_version}.tar.gz
+Source1078: python-%{dateutil}-%{dateutil_version}.tar.gz
+Source1079: %{pyyaml}-%{pyyaml_version}.tar.gz
 ## rsa is dependency for "pip install",
 ## but gets removed to use cryptography lib instead
-Source1076: rsa-4.7.2.tar.gz
-Source1077: %{six}-%{six_version}.tar.gz
-Source1078: %{urllib3}-%{urllib3_version}.tar.gz
-Source1079: %{websocketclient}-%{websocketclient_version}.tar.gz
-Source1080: %{jinja2}-%{jinja2_version}.tar.gz
-Source1081: %{markupsafe}-%{markupsafe_version}.tar.gz
-Source1082: python-%{stringutils}-%{stringutils_version}.tar.gz
-Source1083: %{requests}-%{requests_version}.tar.gz
-Source1084: %{chrstnormalizer}-%{chrstnormalizer_version}.tar.gz
-Source1085: %{idna}-%{idna_version}.tar.gz
-Source1086: %{reqstsoauthlib}-%{reqstsoauthlib_version}.tar.gz
-Source1087: %{oauthlib}-%{oauthlib_version}.tar.gz
-Source1088: %{ruamelyaml}-%{ruamelyaml_version}.tar.gz
-Source1089: %{setuptools}-%{setuptools_version}.tar.gz
+Source1080: rsa-4.7.2.tar.gz
+Source1081: %{six}-%{six_version}.tar.gz
+Source1082: %{urllib3}-%{urllib3_version}.tar.gz
+Source1083: %{websocketclient}-%{websocketclient_version}.tar.gz
+Source1084: %{jinja2}-%{jinja2_version}.tar.gz
+Source1085: %{markupsafe}-%{markupsafe_version}.tar.gz
+Source1086: python-%{stringutils}-%{stringutils_version}.tar.gz
+Source1087: %{requests}-%{requests_version}.tar.gz
+Source1088: %{chrstnormalizer}-%{chrstnormalizer_version}.tar.gz
+Source1089: %{idna}-%{idna_version}.tar.gz
+Source1090: %{reqstsoauthlib}-%{reqstsoauthlib_version}.tar.gz
+Source1091: %{ruamelyaml}-%{ruamelyaml_version}.tar.gz
+Source1092: %{setuptools}-%{setuptools_version}.tar.gz
 ## required for installation
-Source1090: setuptools_scm-6.3.2.tar.gz
-Source1091: packaging-21.2-py3-none-any.whl
-Source1092: poetry-core-1.0.7.tar.gz
-Source1093: pyparsing-3.0.1.tar.gz
-Source1094: tomli-1.0.1.tar.gz
-Source1095: wheel-0.37.0-py2.py3-none-any.whl
+Source1093: setuptools_scm-6.3.2.tar.gz
+Source1094: packaging-21.2-py3-none-any.whl
+Source1095: poetry-core-1.0.7.tar.gz
+Source1096: pyparsing-3.0.1.tar.gz
+Source1097: tomli-1.0.1.tar.gz
+Source1098: wheel-0.37.0-py2.py3-none-any.whl
 ### END
 
 Patch0: ha-cloud-support-aliyun.patch
@@ -215,6 +219,18 @@ Patch24: bz2072420-2-fence_zvmip-connect-error.patch
 Patch25: bz2092385-fence_ibm_vpc-add-proxy-support.patch
 Patch26: bz2093216-fence_ibm_powervs-proxy-private-api-servers.patch
 Patch27: bz2041933-bz2041935-3-fencing-source_env-dont-process-empty-lines.patch
+Patch28: bz2122944-1-fence_vmware_soap-set-timeout-cleanup-tmp-dirs.patch
+Patch29: bz2122944-2-fence_vmware_soap-login-timeout-15s.patch
+Patch30: bz2111998-fence_ibm_vpc-add-token-cache-support.patch
+Patch31: bz2132008-fence_virt-add-note-reboot-action.patch
+Patch32: bz2134015-fence_lpar-only-output-additional-info-on-debug.patch
+Patch33: bz2136191-fence_ibm_powervs-improve-defaults.patch
+Patch34: bz2138823-fence_virtd-update-manpage.patch
+Patch35: bz2144531-fence_virtd-warn-files-not-mode-600.patch
+Patch36: bz2149655-fence_virtd-update-fence_virt.conf-manpage.patch
+Patch37: bz2160480-fence_scsi-fix-validate-all.patch
+Patch38: bz2152107-fencing-1-add-plug_separator.patch
+Patch39: bz2152107-fencing-2-update-DEPENDENCY_OPT.patch
 
 %global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hpblade ibmblade ibm_powervs ibm_vpc ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump kubevirt lpar mpath redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
 %ifarch x86_64
@@ -353,6 +369,18 @@ BuildRequires: %{systemd_units}
 %patch25 -p1
 %patch26 -p1
 %patch27 -p1
+%patch28 -p1
+%patch29 -p1
+%patch30 -p1
+%patch31 -p1
+%patch32 -p1
+%patch33 -p1
+%patch34 -p1
+%patch35 -p1
+%patch36 -p1
+%patch37 -p1
+%patch38 -p1
+%patch39 -p1
 
 # prevent compilation of something that won't get used anyway
 sed -i.orig 's|FENCE_ZVM=1|FENCE_ZVM=0|' configure.ac
@@ -384,7 +412,13 @@ sed -i -e "/^import awscli.clidriver/isys.path.insert(0, '/usr/lib/%{name}/suppo
 %endif
 
 ./autogen.sh
-%{configure} --disable-libvirt-qmf-plugin PYTHONPATH="support/aliyun:support/aws:support/azure:support/google:support/common" --with-agents='%{supportedagents} %{testagents}'
+%{configure} --disable-libvirt-qmf-plugin PYTHONPATH="support/aliyun:support/aws:support/azure:support/google:support/common" \
+%if %{defined _tmpfilesdir}
+	SYSTEMD_TMPFILES_DIR=%{_tmpfilesdir} \
+	--with-fencetmpdir=/run/fence-agents \
+%endif
+	--with-agents='%{supportedagents} %{testagents}'
+
 CFLAGS="$(echo '%{optflags}')" make %{_smp_mflags}
 
 %install
@@ -489,6 +523,14 @@ This package contains support files including the Python fencing library.
 %{_datadir}/pkgconfig/%{name}.pc
 %exclude %{_sbindir}/*
 %exclude %{_mandir}/man8/*
+%if %{defined _tmpfilesdir}
+%{_tmpfilesdir}/%{name}.conf
+%endif
+%if %{defined _tmpfilesdir}
+%dir %attr (1755, root, root)	/run/%{name}
+%else
+%dir %attr (1755, root, root)	%{_var}/run/%{name}
+%endif
 %dir %{_usr}/lib/%{name}
 %{_usr}/lib/%{name}/support/common
 
@@ -1405,6 +1447,60 @@ are located on corosync cluster nodes.
 %endif
 
 %changelog
+* Thu Jan 26 2023 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-43
+- fence_vmware_soap: set login_timeout lower than default
+  pcmk_monitor_timeout (20s) to remove tmp dirs
+  Resolves: rhbz#2122944
+
+* Tue Jan 24 2023 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-42
+- fencing/fence_wti: add --plug-separator to be able to avoid
+  characters that are in node name(s)
+  Resolves: rhbz#2152107
+
+* Fri Jan 13 2023 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-41
+- fence_scsi: skip key generation during validate-all action
+  Resolves: rhbz#2160480
+
+* Fri Dec  2 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-40
+- fence_virtd: add info about multiple uuid/ip entries to manpage
+
+  Resolves: rhbz#2149655
+
+* Tue Nov 22 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-39
+- fence_virtd: warn if config or key file(s) are not mode 600
+
+  Resolves: rhbz#2144531
+
+* Tue Nov  8 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-37
+- Upgrade bundled python-oauthlib
+  Resolves: rhbz#2128564
+
+* Mon Oct 31 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-36
+- fence_virtd: add link to uri examples and uri w/socket path
+  example for when VMS are run as non-root user to manpage
+  Resolves: rhbz#2138823
+
+* Tue Oct 25 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-35
+- fence_ibm_powervs: improve defaults
+  Resolves: rhbz#2136191
+
+* Wed Oct 12 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-34
+- fence_lpar: only output additional output info on DEBUG level
+  Resolves: rhbz#2134015
+
+* Wed Oct  5 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-33
+- fence_virt: add note that reboot-action doesnt power on nodes that
+  are powered off
+  Resolves: rhbz#2132008
+
+* Fri Sep  9 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-32
+- add azure-identity and dependencies
+  Resolves: rhbz#2121546
+
+* Tue Aug 16 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-31
+- fence_ibm_vpc: add token cache support
+  Resolves: rhbz#2111998
+
 * Tue Aug 16 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-30
 - fence_openstack: add support for reading config from clouds.yaml
   and openrc
