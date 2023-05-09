@@ -47,8 +47,7 @@ SOURCES/msal-1.18.0.tar.gz
 SOURCES/msal-extensions-1.0.0.tar.gz
 SOURCES/msrest-0.6.21-py2.py3-none-any.whl
 SOURCES/msrestazure-0.6.4-py2.py3-none-any.whl
-SOURCES/oauthlib-3.1.1-py2.py3-none-any.whl
-SOURCES/oauthlib-3.1.1.tar.gz
+SOURCES/oauthlib-3.2.2.tar.gz
 SOURCES/openshift-0.12.1.tar.gz
 SOURCES/packaging-20.9-py2.py3-none-any.whl
 SOURCES/packaging-21.2-py3-none-any.whl

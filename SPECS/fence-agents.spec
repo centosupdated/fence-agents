@@ -8,6 +8,9 @@
 
 # bundles
 %global bundled_lib_dir    bundled
+# azure
+%global oauthlib		oauthlib
+%global oauthlib_version	3.2.2
 # kubevirt
 %global openshift		openshift
 %global openshift_version	0.12.1
@@ -49,8 +52,6 @@
 %global idna_version		3.3
 %global reqstsoauthlib		requests-oauthlib
 %global reqstsoauthlib_version	1.3.0
-%global oauthlib		oauthlib
-%global oauthlib_version	3.1.1
 %global ruamelyaml		ruamel.yaml
 %global ruamelyaml_version	0.17.16
 %global setuptools		setuptools
@@ -59,7 +60,7 @@
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.10.0
-Release: 30%{?alphatag:.%{alphatag}}%{?dist}.1
+Release: 43%{?alphatag:.%{alphatag}}%{?dist}
 License: GPLv2+ and LGPLv2+
 URL: https://github.com/ClusterLabs/fence-agents
 Source0: https://fedorahosted.org/releases/f/e/fence-agents/%{name}-%{version}.tar.gz
@@ -115,7 +116,7 @@ Source1031: idna-2.10-py2.py3-none-any.whl
 Source1032: isodate-0.6.0-py2.py3-none-any.whl
 Source1033: msrest-0.6.21-py2.py3-none-any.whl
 Source1034: msrestazure-0.6.4-py2.py3-none-any.whl
-Source1035: oauthlib-3.1.1-py2.py3-none-any.whl
+Source1035: %{oauthlib}-%{oauthlib_version}.tar.gz
 Source1036: PyJWT-2.1.0-py3-none-any.whl
 Source1037: requests-2.25.1-py2.py3-none-any.whl
 Source1038: requests_oauthlib-1.3.0-py2.py3-none-any.whl
@@ -179,16 +180,15 @@ Source1087: %{requests}-%{requests_version}.tar.gz
 Source1088: %{chrstnormalizer}-%{chrstnormalizer_version}.tar.gz
 Source1089: %{idna}-%{idna_version}.tar.gz
 Source1090: %{reqstsoauthlib}-%{reqstsoauthlib_version}.tar.gz
-Source1091: %{oauthlib}-%{oauthlib_version}.tar.gz
-Source1092: %{ruamelyaml}-%{ruamelyaml_version}.tar.gz
-Source1093: %{setuptools}-%{setuptools_version}.tar.gz
+Source1091: %{ruamelyaml}-%{ruamelyaml_version}.tar.gz
+Source1092: %{setuptools}-%{setuptools_version}.tar.gz
 ## required for installation
-Source1094: setuptools_scm-6.3.2.tar.gz
-Source1095: packaging-21.2-py3-none-any.whl
-Source1096: poetry-core-1.0.7.tar.gz
-Source1097: pyparsing-3.0.1.tar.gz
-Source1098: tomli-1.0.1.tar.gz
-Source1099: wheel-0.37.0-py2.py3-none-any.whl
+Source1093: setuptools_scm-6.3.2.tar.gz
+Source1094: packaging-21.2-py3-none-any.whl
+Source1095: poetry-core-1.0.7.tar.gz
+Source1096: pyparsing-3.0.1.tar.gz
+Source1097: tomli-1.0.1.tar.gz
+Source1098: wheel-0.37.0-py2.py3-none-any.whl
 ### END
 
 Patch0: ha-cloud-support-aliyun.patch
@@ -219,7 +219,18 @@ Patch24: bz2072420-2-fence_zvmip-connect-error.patch
 Patch25: bz2092385-fence_ibm_vpc-add-proxy-support.patch
 Patch26: bz2093216-fence_ibm_powervs-proxy-private-api-servers.patch
 Patch27: bz2041933-bz2041935-3-fencing-source_env-dont-process-empty-lines.patch
-Patch28: bz2127878-fence_ibm_vpc-add-token-cache-support.patch
+Patch28: bz2122944-1-fence_vmware_soap-set-timeout-cleanup-tmp-dirs.patch
+Patch29: bz2122944-2-fence_vmware_soap-login-timeout-15s.patch
+Patch30: bz2111998-fence_ibm_vpc-add-token-cache-support.patch
+Patch31: bz2132008-fence_virt-add-note-reboot-action.patch
+Patch32: bz2134015-fence_lpar-only-output-additional-info-on-debug.patch
+Patch33: bz2136191-fence_ibm_powervs-improve-defaults.patch
+Patch34: bz2138823-fence_virtd-update-manpage.patch
+Patch35: bz2144531-fence_virtd-warn-files-not-mode-600.patch
+Patch36: bz2149655-fence_virtd-update-fence_virt.conf-manpage.patch
+Patch37: bz2160480-fence_scsi-fix-validate-all.patch
+Patch38: bz2152107-fencing-1-add-plug_separator.patch
+Patch39: bz2152107-fencing-2-update-DEPENDENCY_OPT.patch
 
 %global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hpblade ibmblade ibm_powervs ibm_vpc ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump kubevirt lpar mpath redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
 %ifarch x86_64
@@ -359,6 +370,17 @@ BuildRequires: %{systemd_units}
 %patch26 -p1
 %patch27 -p1
 %patch28 -p1
+%patch29 -p1
+%patch30 -p1
+%patch31 -p1
+%patch32 -p1
+%patch33 -p1
+%patch34 -p1
+%patch35 -p1
+%patch36 -p1
+%patch37 -p1
+%patch38 -p1
+%patch39 -p1
 
 # prevent compilation of something that won't get used anyway
 sed -i.orig 's|FENCE_ZVM=1|FENCE_ZVM=0|' configure.ac
@@ -1425,11 +1447,59 @@ are located on corosync cluster nodes.
 %endif
 
 %changelog
-* Mon Sep 19 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-30.1
-- fence_ibm_vpc: add token cache support
-  Resolves: rhbz#2127878
+* Thu Jan 26 2023 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-43
+- fence_vmware_soap: set login_timeout lower than default
+  pcmk_monitor_timeout (20s) to remove tmp dirs
+  Resolves: rhbz#2122944
+
+* Tue Jan 24 2023 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-42
+- fencing/fence_wti: add --plug-separator to be able to avoid
+  characters that are in node name(s)
+  Resolves: rhbz#2152107
+
+* Fri Jan 13 2023 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-41
+- fence_scsi: skip key generation during validate-all action
+  Resolves: rhbz#2160480
+
+* Fri Dec  2 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-40
+- fence_virtd: add info about multiple uuid/ip entries to manpage
+
+  Resolves: rhbz#2149655
+
+* Tue Nov 22 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-39
+- fence_virtd: warn if config or key file(s) are not mode 600
+
+  Resolves: rhbz#2144531
+
+* Tue Nov  8 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-37
+- Upgrade bundled python-oauthlib
+  Resolves: rhbz#2128564
+
+* Mon Oct 31 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-36
+- fence_virtd: add link to uri examples and uri w/socket path
+  example for when VMS are run as non-root user to manpage
+  Resolves: rhbz#2138823
+
+* Tue Oct 25 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-35
+- fence_ibm_powervs: improve defaults
+  Resolves: rhbz#2136191
+
+* Wed Oct 12 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-34
+- fence_lpar: only output additional output info on DEBUG level
+  Resolves: rhbz#2134015
+
+* Wed Oct  5 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-33
+- fence_virt: add note that reboot-action doesnt power on nodes that
+  are powered off
+  Resolves: rhbz#2132008
+
+* Fri Sep  9 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-32
 - add azure-identity and dependencies
-  Resolves: rhbz#2127882
+  Resolves: rhbz#2121546
+
+* Tue Aug 16 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-31
+- fence_ibm_vpc: add token cache support
+  Resolves: rhbz#2111998
 
 * Tue Aug 16 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-30
 - fence_openstack: add support for reading config from clouds.yaml
