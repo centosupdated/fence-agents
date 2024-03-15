@@ -7,6 +7,6 @@ d6180c4c8ec815872ae4c79d031a38906a5989df SOURCES/google-api-python-client-1.6.3.
 c5d22ce6660999633154927684eb9b799123e569 SOURCES/httplib2-0.18.1.tar.gz
 9214a01aad373e3f0637ff444f07f7aa48801540 SOURCES/keyring-5.0.zip
 bdce685cd0586e03f75aa1963751373e3850eb79 SOURCES/oauth2client-4.0.0.tar.gz
-326a73f58a62ebee00c11a12cfdd838b196e0e8e SOURCES/pycryptodome-3.6.4.tar.gz
+c55d177e9484d974c95078d4ae945f89ba2c7251 SOURCES/pycryptodome-3.20.0.tar.gz
 db309e6964b102ff36de319ce551db512a78281e SOURCES/python-gflags-2.0.tar.gz
 7933292fb56af9f22fb1460374dc4657c01aa3fb SOURCES/uritemplate-3.0.0.tar.gz

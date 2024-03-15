@@ -7,6 +7,6 @@ SOURCES/google-api-python-client-1.6.3.tar.gz
 SOURCES/httplib2-0.18.1.tar.gz
 SOURCES/keyring-5.0.zip
 SOURCES/oauth2client-4.0.0.tar.gz
-SOURCES/pycryptodome-3.6.4.tar.gz
+SOURCES/pycryptodome-3.20.0.tar.gz
 SOURCES/python-gflags-2.0.tar.gz
 SOURCES/uritemplate-3.0.0.tar.gz

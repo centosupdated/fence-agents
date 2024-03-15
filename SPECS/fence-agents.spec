@@ -49,7 +49,7 @@
 # alibaba
 # python-pycryptodome bundle
 %global pycryptodome		pycryptodome
-%global pycryptodome_version	3.6.4
+%global pycryptodome_version	3.20.0
 %global pycryptodome_dir	%{bundled_lib_dir}/aliyun/%{pycryptodome}
 # python-aliyun-sdk-core bundle
 %global aliyunsdkcore		aliyun-python-sdk-core
@@ -67,7 +67,7 @@
 Name: fence-agents
 Summary: Fence Agents for Red Hat Cluster
 Version: 4.2.1
-Release: 41%{?alphatag:.%{alphatag}}%{?dist}.6
+Release: 41%{?alphatag:.%{alphatag}}%{?dist}.8
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
@@ -141,6 +141,7 @@ Patch66: bz1905735-fence_aws-add-imdsv2-support.patch
 Patch67: bz1957762-fence_azure_arm-fix-MSI-support.patch
 Patch68: bz2003189-fence_aws-add-filter-parameter.patch
 Patch69: bz2050759-fence_aws-bundled-path.patch
+Patch70: bz2078246-fence_gce-update.patch
 
 # bundle patches
 Patch1000: bz1568753-4-fence_gce-bundled-libs.patch
@@ -244,6 +245,7 @@ BuildRequires:  python-six >= 1.6.1
 %patch67 -p1
 %patch68 -p1
 %patch69 -p1
+%patch70 -p1
 
 # prevent compilation of something that won't get used anyway
 sed -i.orig 's|FENCE_ZVM=1|FENCE_ZVM=0|' configure.ac
@@ -1195,6 +1197,14 @@ The fence-agents-zvm package contains a fence agent for z/VM hypervisors
 %endif
 
 %changelog
+* Tue Jan 23 2024 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-41.8
+- bundled pycryptodome: fix CVE-2023-52323
+  Resolves: RHEL-20913
+
+* Thu Apr 28 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-41.7
+- fence_gce: update fence agent
+  Resolves: rhbz#2078246
+
 * Thu Feb 10 2022 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-41.6
 - fence_aws: fix IMDSv2 support
   Resolves: rhbz#2050759
